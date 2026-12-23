@@ -133,7 +133,7 @@
       for (var i = 0; i < btns.length; i++) btns[i].classList.toggle("is-active", btns[i].getAttribute("data-route-select") === r.id);
       for (var j = 0; j < nodes.length; j++) nodes[j].classList.toggle("is-selected", nodes[j].getAttribute("data-route-id") === r.id);
       if (titleEl) titleEl.textContent = r.city;
-      if (metaEl) metaEl.textContent = "≈" + r.distance_km + NBSP + "км от Кузнецка • " + r.corridor + " • в пути: " + r.eta_days;
+      if (metaEl) metaEl.textContent = "≈" + r.distance_km + NBSP + "км от Кузнецка, " + r.corridor + ", в пути: " + r.eta_days;
       if (noteEl) noteEl.textContent = r.note;
     }
 
@@ -171,7 +171,7 @@
       if (outEl) {
         outEl.innerHTML = "<strong>Из " + K().formatNum(vol, 1) + NBSP + "м³ заготовки выйдет около " + K().formatNum(sets, 0) +
           " поддонов " + K().escapeHtml(s.name) + "</strong><br><span class=\"mono\">Доска настила: " + K().formatNum(deck, 2) +
-          NBSP + "м³ • брусок для шашек: " + K().formatNum(block, 2) + NBSP + "м³</span>";
+          NBSP + "м³, брусок для шашек: " + K().formatNum(block, 2) + NBSP + "м³</span>";
       }
       return { s: s, deck: deck, block: block };
     }
@@ -272,9 +272,9 @@
 
       var r = K().findRoute(K().getRouteId());
       if (routeSelect && r) routeSelect.value = r.id;
-      if ($("calc-route-info") && r) $("calc-route-info").textContent = "≈" + r.distance_km + NBSP + "км • " + r.corridor + " • в пути: " + r.eta_days;
+      if ($("calc-route-info") && r) $("calc-route-info").textContent = "≈" + r.distance_km + NBSP + "км, " + r.corridor + ", в пути: " + r.eta_days;
       if ($("print-lot-meta") && r) {
-        $("print-lot-meta").textContent = "Доставка: " + r.city + " (≈" + r.distance_km + NBSP + "км) • " + K().vatLabel(vat) + " • " + new Date().toLocaleDateString("ru-RU");
+        $("print-lot-meta").textContent = "Доставка: " + r.city + " (≈" + r.distance_km + NBSP + "км), " + K().vatLabel(vat) + ", " + new Date().toLocaleDateString("ru-RU");
       }
 
       var volPct = Math.min(100, totals.totalM3 / targetVol * 100);

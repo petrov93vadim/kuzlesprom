@@ -112,7 +112,7 @@ def m5_corridor_map_svg() -> str:
     <circle class="m5-node-hub" cx="285" cy="120" r="12" stroke-width="2.5"/>
     <circle class="m5-node-penza" cx="190" cy="115" r="6"/>
     <rect class="m5-hub-tag" x="225" y="76" width="170" height="26" stroke-width="1.5"/>
-    <text class="m5-hub-tag-text" x="310" y="93" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10.5" font-weight="700">КУЗНЕЦК • ДВОРИКИ</text>
+    <text class="m5-hub-tag-text" x="310" y="93" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="10.5" font-weight="700">КУЗНЕЦК, ДВОРИКИ</text>
     <text class="m5-city-label" x="155" y="106" text-anchor="middle" font-family="'Golos Text', sans-serif" font-size="11" font-weight="700">Пенза (≈120 км)</text>
   </g>
   <g class="map-node" data-route-id="samara" tabindex="0">

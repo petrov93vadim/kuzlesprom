@@ -352,7 +352,7 @@
   function renderTruckSummary() {
     var t = getSpecTotals();
     var text = t.count > 0
-      ? t.count + NBSP + "поз. • " + formatNum(t.totalM3, 1) + NBSP + "м³ • " + formatNum(t.totalTons, 1) + NBSP + "т"
+      ? t.count + NBSP + "поз., " + formatNum(t.totalM3, 1) + NBSP + "м³, " + formatNum(t.totalTons, 1) + NBSP + "т"
       : "Позиции не выбраны";
     var els = document.querySelectorAll(".js-truck-summary");
     for (var i = 0; i < els.length; i++) els[i].textContent = text;

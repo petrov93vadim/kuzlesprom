@@ -120,6 +120,12 @@ def run_http_check() -> int:
                     errors.append(f"[DOM] {prefix}/{page}: найдена удалённая кнопка calc-export-json-btn")
                 if page == "404.html" and 'href="tel:+78415742340"' not in body:
                     errors.append(f"[DOM] {prefix}/{page}: отсутствует кнопка звонка tel:+78415742340")
+                if "•" in body or "·" in body:
+                    errors.append(f"[DOM] {prefix}/{page}: найден запрещённый символ буллита •/·")
+                if page in ("o-predpriyatii.html", "kontakty.html") and 'class="eskd-code"' in body:
+                    errors.append(f"[DOM] {prefix}/{page}: найдена лишняя зелёная плашка .eskd-code")
+                if page == "calculator.html" and "Калькулятор загрузки</span>" in body:
+                    errors.append(f"[DOM] {prefix}/{page}: не удалена плашка «Калькулятор загрузки»")
 
                 for ref in sorted(set(ref_re.findall(body))):
                     asset_url = f"{base}/{ref[2:]}"
@@ -179,8 +185,8 @@ BROWSER_AUDIT_JS = r"""
   if (document.getElementById('calc-export-json-btn')) {
     issues.push('Removed JSON export button still present');
   }
-  if (/выручк|64[,.]5\s*млн|слабовидящ/i.test(document.body.innerText || '')) {
-    issues.push('Forbidden text (revenue or a11y) found in rendered body text');
+  if (/выручк|64[,.]5\s*млн|слабовидящ|[•·]/i.test(document.body.innerText || '')) {
+    issues.push('Forbidden text (revenue, a11y, or bullet •/·) found in rendered body text');
   }
   const container = document.querySelector('main.container');
   let containerRatio = null;

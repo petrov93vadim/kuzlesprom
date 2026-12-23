@@ -384,9 +384,11 @@ html[data-theme="dark"] .vat-btn[aria-pressed="true"] {
   border-bottom: max(1.5px, 0.125rem) solid var(--border-ink);
 }
 .eskd-code {
-  display: inline-block; background: var(--pine-dark); color: var(--brass-light);
-  font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700;
-  padding: 0.1875rem 0.5rem; margin-bottom: 0.5rem; letter-spacing: 0.04em; text-transform: uppercase;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--pine-dark); color: var(--brass-light);
+  font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700; line-height: 1;
+  padding: 0.3125rem 0.5625rem; margin-bottom: 0.5rem; letter-spacing: 0.04em; text-transform: uppercase;
+  text-box-trim: trim-both; text-box-edge: cap alphabetic;
 }
 html[data-theme="dark"] .eskd-code {
   background: #214533;
@@ -395,10 +397,11 @@ html[data-theme="dark"] .eskd-code {
 .section-lead { max-width: 56.25rem; margin-bottom: 1rem; }
 
 .vat-status-pill {
-  display: inline-flex; align-items: center;
+  display: inline-flex; align-items: center; justify-content: center; line-height: 1;
   border: var(--border-weight) solid var(--brass-gold);
   background: var(--brass-surface); color: var(--brass-ink);
-  padding: 0.25rem 0.625rem; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700;
+  padding: 0.375rem 0.625rem; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700;
+  text-box-trim: trim-both; text-box-edge: cap alphabetic;
 }
 
 /* ---------- Кнопки ---------- */
@@ -515,8 +518,11 @@ html[data-theme="dark"] .btn-pine:hover:not(:disabled) { background: #2A5841; }
 .heritage-card { background: var(--bg-panel); border: var(--border-weight) solid var(--border-ink); padding: 0.9375rem 1rem; }
 .heritage-card p { margin: 0; font-size: 0.875rem; }
 .heritage-period {
-  display: inline-block; background: var(--stamp-red); color: #FFFFFF;
-  font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700; padding: 0.125rem 0.5rem; margin-bottom: 0.375rem;
+  display: inline-flex; align-items: center; justify-content: center; line-height: 1;
+  background: var(--stamp-red); color: #FFFFFF;
+  font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700;
+  padding: 0.25rem 0.5rem; margin-bottom: 0.375rem;
+  text-box-trim: trim-both; text-box-edge: cap alphabetic;
 }
 .heritage-tag {
   font-size: 0.75rem; font-weight: 700; color: var(--pine-text);
@@ -596,9 +602,11 @@ html[data-theme="dark"] .btn-pine:hover:not(:disabled) { background: #2A5841; }
 .cell-unit { font-family: var(--font-mono); font-size: 0.75rem; margin-left: 0.25rem; }
 
 .badge {
-  display: inline-block; font-family: var(--font-mono); font-size: 0.71875rem; font-weight: 700;
-  padding: 0.125rem 0.4375rem; border: 1px solid var(--border-ink);
+  display: inline-flex; align-items: center; justify-content: center; line-height: 1;
+  font-family: var(--font-mono); font-size: 0.71875rem; font-weight: 700;
+  padding: 0.21875rem 0.4375rem; border: 1px solid var(--border-ink);
   background: var(--bg-panel); color: var(--iron-ink); margin-top: 0.1875rem;
+  text-box-trim: trim-both; text-box-edge: cap alphabetic;
 }
 .badge-gold { background: var(--brass-surface); color: var(--brass-ink); border-color: var(--brass-gold); }
 
@@ -639,10 +647,8 @@ html[data-theme="dark"] .btn-pine:hover:not(:disabled) { background: #2A5841; }
 }
 .route-detail-card p { margin: 0; font-size: 0.875rem; }
 
-/* ---------- Калькулятор: исходная крупность шрифтов, заполненная левая колонка, поджатая правая ---------- */
-#main-truck-calculator.section { padding: 0.75rem 0 1.25rem; }
-#main-truck-calculator > .eskd-box { padding: 0.875rem 1.25rem; }
-#main-truck-calculator .eskd-header { padding-bottom: 0.5rem; margin-bottom: 0.75rem; }
+/* ---------- Калькулятор: общая рамка как у остальных разделов, укрупнённая правая колонка ---------- */
+#main-truck-calculator .eskd-header { align-items: center; padding-bottom: 0.75rem; margin-bottom: 1rem; }
 #main-truck-calculator h1 { font-size: 2.05rem; margin-bottom: 0; }
 
 .calc-layout {
@@ -670,34 +676,36 @@ html[data-theme="dark"] .btn-pine:hover:not(:disabled) { background: #2A5841; }
 .calc-side {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.875rem;
 }
 .calc-truck-panel {
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  gap: 0.5625rem;
-  padding: 0.875rem 1.0625rem;
+  gap: 0.75rem;
+  padding: 1.0625rem 1.1875rem;
 }
-.calc-truck-panel h3 { margin-bottom: 0.375rem; }
-.calc-truck-footer { display: flex; flex-direction: column; gap: 0.5rem; }
+.calc-truck-panel h3 { font-size: 1.2rem; margin-bottom: 0.5rem; }
+.calc-truck-footer { display: flex; flex-direction: column; gap: 0.625rem; }
+.calc-truck-panel .rfq-field { font-size: 0.875rem; gap: 0.375rem; }
+.calc-truck-panel select.input { font-size: 0.90625rem; padding: 0.5625rem 0.6875rem; }
 .calc-load-norm {
   margin: 0;
-  padding-top: 0.4375rem;
+  padding-top: 0.5625rem;
   border-top: 1px dashed var(--table-cell-border);
-  font-size: 0.78125rem;
-  line-height: 1.35;
+  font-size: 0.84375rem;
+  line-height: 1.42;
   color: var(--ink-muted);
 }
 
 .calc-actions-panel {
-  padding: 0.75rem 1.0625rem;
+  padding: 0.9375rem 1.1875rem;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.625rem;
 }
 .calc-actions-title {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -706,31 +714,31 @@ html[data-theme="dark"] .btn-pine:hover:not(:disabled) { background: #2A5841; }
 .calc-actions-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
+  gap: 0.625rem;
 }
 .calc-actions-grid .btn { width: 100%; }
-.calc-actions-grid .btn-sm { padding: 0.5rem 0.75rem; font-size: 0.8125rem; }
+.calc-actions-grid .btn-sm { padding: 0.5625rem 0.875rem; font-size: 0.875rem; }
 
 .calc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 .calc-sku-summary { font-size: 0.8125rem; font-weight: 700; color: var(--pine-text); margin: 0; min-height: 1.35em; }
-.gauge-block { margin-bottom: 0.4375rem; }
-.gauge-block:last-of-type { margin-bottom: 0.125rem; }
+.gauge-block { margin-bottom: 0.625rem; }
+.gauge-block:last-of-type { margin-bottom: 0.25rem; }
 .gauge-head {
   display: flex; justify-content: space-between; gap: 0.625rem;
-  font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 700; margin-bottom: 0.25rem;
+  font-family: var(--font-mono); font-size: 0.90625rem; font-weight: 700; margin-bottom: 0.3125rem;
 }
 .gauge-track {
-  height: 0.6875rem; background: var(--bg-white);
+  height: 0.8125rem; background: var(--bg-white);
   border: var(--border-weight) solid var(--border-ink); overflow: hidden;
 }
 .gauge-fill { height: 100%; background: var(--gauge-fill-color); transition: width .25s ease, background-color .25s ease; }
 .gauge-fill.is-warn { background: var(--brass-gold); }
 .gauge-fill.is-over { background: var(--stamp-red); }
-.gauge-note { display: block; margin-top: 0.1875rem; font-size: 0.75rem; line-height: 1.3; color: var(--ink-muted); }
-.calc-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0.1875rem 0; }
-.calc-truck-panel .kpi-cell { padding: 0.4375rem 0.625rem; background: var(--bg-white); display: flex; align-items: center; }
-.calc-truck-panel .kpi-cell strong { font-size: 1.0625rem; line-height: 1.2; }
-.calc-truck-panel .route-meta { margin: 0; font-size: 0.78125rem; line-height: 1.35; color: var(--ink-muted); }
+.gauge-note { display: block; margin-top: 0.25rem; font-size: 0.8125rem; line-height: 1.35; color: var(--ink-muted); }
+.calc-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.625rem; margin: 0.3125rem 0; }
+.calc-truck-panel .kpi-cell { padding: 0.5625rem 0.75rem; background: var(--bg-white); display: flex; align-items: center; }
+.calc-truck-panel .kpi-cell strong { font-size: 1.1875rem; line-height: 1.2; }
+.calc-truck-panel .route-meta { margin: 0; font-size: 0.84375rem; line-height: 1.42; color: var(--ink-muted); }
 
 .calc-table-block { margin-top: 1.25rem; }
 .calc-table-head {

@@ -342,6 +342,7 @@ FORBIDDEN = [
     (r"klpx_a11y_mode|data-a11y", "устаревший ключ/атрибут a11y"),
     (r"calc-export-json-btn|скачать\s+\.json", "удалённая кнопка JSON"),
     (r"(?<![а-яё])(?:купили|выкупили|покупк[аиеуой]|приобрели|поглощени[еяю])(?![а-яё])", "упоминание покупки/поглощения"),
+    (r"[•·]", "символ буллита • или ·"),
 ]
 
 
@@ -371,6 +372,17 @@ def test_design_and_requirements() -> list[str]:
     calc_raw = (DIST / "calculator.html").read_text(encoding="utf-8")
     if "calc-actions-panel" not in calc_raw or "calc-side" not in calc_raw:
         errors.append("[CALC] calculator.html: кнопки действий не перенесены в правую колонку (.calc-side / .calc-actions-panel)")
+    if '<span class="eskd-code">Калькулятор' in calc_raw:
+        errors.append("[BADGE] calculator.html: зелёная плашка «Калькулятор загрузки» должна быть удалена")
+
+    for clean_page in ("o-predpriyatii.html", "kontakty.html"):
+        c_raw = (DIST / clean_page).read_text(encoding="utf-8")
+        if 'class="eskd-code"' in c_raw:
+            errors.append(f"[BADGE] {clean_page}: не должно оставаться зелёных плашек .eskd-code")
+
+    doska_raw = norm((DIST / "doska-brus.html").read_text(encoding="utf-8"))
+    if '<span class="eskd-code">ГОСТ 8486-86</span>' not in doska_raw:
+        errors.append("[BADGE] doska-brus.html: плашка должна содержать только «ГОСТ 8486-86»")
 
     p404 = (DIST / "404.html").read_text(encoding="utf-8")
     if 'href="tel:+78415742340"' not in p404 or "noindex" not in p404:

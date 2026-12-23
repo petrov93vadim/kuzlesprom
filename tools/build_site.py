@@ -103,7 +103,7 @@ def typograph_html(doc: str) -> str:
 # ------------------------------------------------------------------------------
 # Общие блоки
 # ------------------------------------------------------------------------------
-def render_heritage_section(full: bool = True) -> str:
+def render_heritage_section(full: bool = True, show_badge: bool = True) -> str:
     c = SD.COMPANY
     cards = "".join(
         f"""<article class="heritage-card">
@@ -115,12 +115,12 @@ def render_heritage_section(full: bool = True) -> str:
         for b in SD.HERITAGE_BLOCKS
     )
     more = "" if full else '<p style="margin:14px 0 0;"><a class="btn btn-sm" href="./o-predpriyatii.html">Подробнее о предприятии</a></p>'
+    code_badge = '<span class="eskd-code">История предприятия</span>\n        ' if show_badge else ""
     return f"""<section class="section" id="heritage">
   <div class="eskd-box">
     <div class="eskd-header">
       <div>
-        <span class="eskd-code">История предприятия</span>
-        <h2>Кузнецкий и Двориковский леспромхозы: история с 1930-х годов</h2>
+        {code_badge}<h2>Кузнецкий и Двориковский леспромхозы: история с 1930-х годов</h2>
       </div>
       {SVG.otc_stamp_svg("heritage")}
     </div>
@@ -134,7 +134,7 @@ def render_heritage_section(full: bool = True) -> str:
 def render_sites_grid() -> str:
     cards = "".join(
         f"""<article class="site-card">
-  <span class="eskd-code">{e(s['label'])}</span>
+  <div class="heritage-tag">{e(s['label'])}</div>
   <h3>{e(s['title'])}</h3>
   <p class="site-address">{e(s['address'])}</p>
   <p>{e(s['role'])}</p>
@@ -145,15 +145,15 @@ def render_sites_grid() -> str:
     return f'<div class="sites-grid">{cards}</div>'
 
 
-def render_rfq_form(form_id: str, heading: str, default_region: str = "") -> str:
+def render_rfq_form(form_id: str, heading: str, default_region: str = "", show_badge: bool = True) -> str:
     c = SD.COMPANY
     badge = SD.VAT_MODES[SD.DEFAULT_TAX_MODE]["badge"]
+    code_badge = '<span class="eskd-code">Заявка на расчёт</span>\n        ' if show_badge else ""
     return f"""<section class="section" id="{e(form_id)}">
   <div class="eskd-box">
     <div class="eskd-header">
       <div>
-        <span class="eskd-code">Заявка на расчёт</span>
-        <h2>{e(heading)}</h2>
+        {code_badge}<h2>{e(heading)}</h2>
       </div>
       <span class="vat-status-pill js-vat-pill">{e(badge)}</span>
     </div>
@@ -285,19 +285,19 @@ def render_sku_table(skus: list[dict], title: str) -> str:
 </div>"""
 
 
-def render_route_explorer() -> str:
+def render_route_explorer(show_badge: bool = True) -> str:
     btns = "".join(
         f"""<button type="button" class="route-btn" data-route-select="{e(r['id'])}">
   <strong>{e(r['city'])}</strong><br>
-  <span class="mono route-meta">≈{r['distance_km']} км • {e(r['eta_days'])}</span>
+  <span class="mono route-meta">≈{r['distance_km']} км, {e(r['eta_days'])}</span>
 </button>"""
         for r in SD.M5_ROUTES
     )
+    code_badge = '<span class="eskd-code">Доставка</span>\n      ' if show_badge else ""
     return f"""<div class="eskd-box" id="m5-route-explorer">
   <div class="eskd-header">
     <div>
-      <span class="eskd-code">Доставка</span>
-      <h2>Куда мы возим продукцию</h2>
+      {code_badge}<h2>Куда мы возим продукцию</h2>
     </div>
     <a href="./kontakty.html" class="btn btn-sm">Адреса площадок</a>
   </div>
@@ -380,7 +380,7 @@ def render_page(filename: str, page_id: str, title: str, description: str,
     <div class="container klpx-topstrip-inner">
       <div class="klpx-topstrip-meta">
         <span>Пензенская область, Кузнецкий район</span>
-        <span>Кузнецк • Дворики • Ясная Поляна</span>
+        <span>Кузнецк, Дворики, Ясная Поляна</span>
         {hours}
       </div>
       <div class="klpx-topstrip-meta">
@@ -404,7 +404,7 @@ def render_page(filename: str, page_id: str, title: str, description: str,
             <span class="klpx-brand-title">КУЗНЕЦКИЙ</span>
             <span class="klpx-brand-title">ЛЕСПРОМХОЗ</span>
           </span>
-          <span class="klpx-brand-sub">ПЕНЗЕНСКАЯ ОБЛ. • ТРАССА М-5 «УРАЛ»</span>
+          <span class="klpx-brand-sub">ПЕНЗЕНСКАЯ ОБЛ., ТРАССА М-5 «УРАЛ»</span>
         </span>
       </a>
       <div class="header-phone">
@@ -441,10 +441,10 @@ def render_page(filename: str, page_id: str, title: str, description: str,
           <h3>Реквизиты</h3>
           <p>
             <strong>{e(c['legal_full_name'])}</strong><br>
-            ИНН {e(c['inn'])} • КПП {e(c['kpp'])} • ОГРН {e(c['ogrn'])} • ОКПО {e(c['okpo'])}<br>
+            ИНН {e(c['inn'])}, КПП {e(c['kpp'])}, ОГРН {e(c['ogrn'])}, ОКПО {e(c['okpo'])}<br>
             Юридический адрес: {e(c['legal_address'])}<br>
             {e(c['director_title'])}: {e(c['director_name'])}<br>
-            Телефон: <a href="tel:{e(c['phone_tel'])}">{e(c['phone'])}</a> • E-mail: <a href="mailto:{e(c['email'])}">{e(c['email'])}</a>
+            Телефон: <a href="tel:{e(c['phone_tel'])}">{e(c['phone'])}</a>, e-mail: <a href="mailto:{e(c['email'])}">{e(c['email'])}</a>
           </p>
           <ul class="footer-sites">{sites_footer}</ul>
         </div>
@@ -555,7 +555,7 @@ def build_index() -> str:
     for cl in SD.CLUSTERS:
         rows = "".join(
             f"""<li>
-  <span><strong>{e(s['dims'])}</strong> · <span class="mono" data-price-sku="{e(s['id'])}">{e(price_label(s))}</span></span>
+  <span><strong>{e(s['dims'])}</strong> — <span class="mono" data-price-sku="{e(s['id'])}">{e(price_label(s))}</span></span>
   <button type="button" class="btn btn-sm" data-add-sku="{e(s['id'])}" data-add-m3="{s['pack_m3']}">В расчёт</button>
 </li>"""
             for s in (sku_by_id(x) for x in cl["featured_skus"])
@@ -585,7 +585,7 @@ def build_index() -> str:
   <div class="eskd-box">
     <div class="hero-grid">
       <div>
-        <span class="eskd-code">Производитель • Пензенская область</span>
+        <span class="eskd-code">Производитель, Пензенская область</span>
         <h1>Пиломатериалы, пеллеты и круглый лес оптом от производителя</h1>
         <p class="hero-lead">{e(c['legal_name'])} — лесозаготовка и деревопереработка в Кузнецком районе. Пиломатериалы выпускаем в г. Кузнецке и с. Дворики, топливные пеллеты — в с. Ясная Поляна. Отгружаем от одной машины, каждую партию сопровождает электронный документ ФГИС ЛК.</p>
         <div class="hero-kpi-strip">
@@ -607,7 +607,7 @@ def build_index() -> str:
       <div class="hero-media-card">
         <img class="hero-media-img" src="./assets/img/hero-sawmill-truck.webp" alt="Погрузка пакетов шестиметровой обрезной доски в тентованный полуприцеп на складе готовой продукции" width="800" height="450" fetchpriority="high" decoding="async">
         <div class="hero-emblem-seal"><img src="./assets/img/emblem-256.webp" alt="Эмблема Леспромхоза «Кузнецкий»" width="128" height="128" decoding="async"></div>
-        <div class="hero-media-caption">Отгрузка с площадок в Кузнецке и Двориках • ЭСД ФГИС ЛК на каждую партию</div>
+        <div class="hero-media-caption">Отгрузка с площадок в Кузнецке и Двориках, ЭСД ФГИС ЛК на каждую партию</div>
       </div>
     </div>
   </div>
@@ -705,7 +705,7 @@ def build_cluster_page(filename: str, page_id: str, eyebrow: str, title: str, de
       </div>
       <div class="hero-media-card">
         <img class="hero-media-img" src="{e(img)}" alt="{e(img_alt)}" width="800" height="600" fetchpriority="high" decoding="async">
-        <div class="hero-media-caption">Отгрузка от одной машины • ЭСД ФГИС ЛК на каждую партию</div>
+        <div class="hero-media-caption">Отгрузка от одной машины, ЭСД ФГИС ЛК на каждую партию</div>
       </div>
     </div>
   </div>
@@ -734,7 +734,7 @@ def build_doska() -> str:
   </div>
 </section>"""
     return build_cluster_page(
-        "doska-brus.html", "doska-brus", "Пиломатериалы • ГОСТ 8486-86",
+        "doska-brus.html", "doska-brus", "ГОСТ 8486-86",
         "Обрезная доска и брус оптом от производителя — Леспромхоз «Кузнецкий»",
         "Обрезная доска 25×100–50×200×6000 мм и брус 100×100–200×200×6000 мм по ГОСТ 8486-86, сухая строганая доска и стеновой брус. Цена от 15 000 ₽/м³ с НДС 5 %.",
         "Обрезная доска и брус", "Обрезная доска, брус и сухая строганая доска",
@@ -816,7 +816,7 @@ def build_mebel() -> str:
   </div>
 </section>"""
     return build_cluster_page(
-        "mebel-stolyarka.html", "mebel-stolyarka", "Мебельная заготовка • камерная сушка",
+        "mebel-stolyarka.html", "mebel-stolyarka", "Мебельная заготовка, камерная сушка",
         "Мебельный брусок и столярная доска камерной сушки — Леспромхоз «Кузнецкий»",
         "Каркасный брусок из берёзы и сосны, сухая столярная и строганая доска влажностью 8–12 % для мебельных фабрик Кузнецка, Пензы и Поволжья.",
         "Мебельный брусок и столярная доска", "Мебельный брусок, столярная и строганая доска",
@@ -844,7 +844,7 @@ def build_kruglyak() -> str:
   </div>
 </section>"""
     return build_cluster_page(
-        "kruglyak-fankryazh.html", "kruglyak-fankryazh", "Круглый лес • только по России",
+        "kruglyak-fankryazh.html", "kruglyak-fankryazh", "Круглый лес, только по России",
         "Круглый лес: берёзовый фанкряж, пиловочник, балансы — Леспромхоз «Кузнецкий»",
         "Берёзовый фанкряж от 18 см, хвойный и лиственный пиловочник, балансы для ДСП, МДФ и OSB, рудничная стойка по ГОСТ 9462-2025 и 9463-2025. Отгрузка лесовозами по России.",
         "Круглый лес", "Круглый лес: фанкряж, пиловочник, балансы",
@@ -879,7 +879,7 @@ def build_export() -> str:
   </div>
 </section>"""
     return build_cluster_page(
-        "export-sng.html", "export-sng", "Экспорт • ТН ВЭД 4407 • НДС 0 %",
+        "export-sng.html", "export-sng", "Экспорт, ТН ВЭД 4407, НДС 0 %",
         "Экспорт пиломатериалов в Казахстан и Узбекистан — Леспромхоз «Кузнецкий»",
         "Пиломатериалы транспортной сушки на экспорт в Казахстан и Узбекистан по ставке НДС 0 %: фитосанитарный сертификат, ЭСД ФГИС ЛК, таможенные документы.",
         "Экспорт в Казахстан и Узбекистан", "Экспорт пиломатериалов в Казахстан и Узбекистан",
@@ -918,10 +918,7 @@ def build_calculator() -> str:
 <section class="section" id="main-truck-calculator">
   <div class="eskd-box">
     <div class="eskd-header">
-      <div>
-        <span class="eskd-code">Калькулятор загрузки</span>
-        <h1>Расчёт объёма, массы и стоимости партии</h1>
-      </div>
+      <h1>Расчёт объёма, массы и стоимости партии</h1>
       <span class="vat-status-pill js-vat-pill">{e(badge)}</span>
     </div>
 
@@ -1068,7 +1065,6 @@ def build_about() -> str:
   <div class="eskd-box">
     <div class="hero-grid">
       <div>
-        <span class="eskd-code">О предприятии</span>
         <h1>Леспромхоз «Кузнецкий»: лес, пиломатериалы и пеллеты</h1>
         <p class="hero-lead">{e(c['legal_full_name'])} объединяет производственные площадки и историю Кузнецкого и Двориковского леспромхозов. Предприятие полного цикла в Кузнецком районе Пензенской области: от заготовки леса до сухой строганой доски и топливных пеллет (ОКВЭД 16.10.2).</p>
         <div class="stamps-row">
@@ -1079,24 +1075,24 @@ def build_about() -> str:
       </div>
       <div class="hero-media-card">
         <img class="hero-media-img" src="./assets/img/hero-sawmill-truck.webp" alt="Склад готовой продукции и погрузка пиломатериалов в автопоезд" width="800" height="450" fetchpriority="high" decoding="async">
-        <div class="hero-media-caption">Кузнецк • Дворики • Ясная Поляна</div>
+        <div class="hero-media-caption">Кузнецк, Дворики, Ясная Поляна</div>
       </div>
     </div>
   </div>
 </section>
 
-{render_heritage_section(full=True)}
+{render_heritage_section(full=True, show_badge=False)}
 
 <section class="section" id="sites">
   <div class="eskd-box">
-    <div class="eskd-header"><div><span class="eskd-code">Производство</span><h2>Три площадки в Кузнецком районе</h2></div></div>
+    <div class="eskd-header"><h2>Три площадки в Кузнецком районе</h2></div>
     {render_sites_grid()}
   </div>
 </section>
 
 <section class="section">
   <div class="eskd-box">
-    <div class="eskd-header"><div><span class="eskd-code">Как мы работаем</span><h2>От лесосеки до вашего склада</h2></div></div>
+    <div class="eskd-header"><h2>От лесосеки до вашего склада</h2></div>
     <ol class="process-steps">
       <li><strong>Лесозаготовка.</strong> Заготавливаем лес в Пензенской области и сдаём отчёты об использовании лесов.</li>
       <li><strong>Сортировка и распиловка.</strong> Разделяем пиловочник и фанкряж, пилим доску и брус по ГОСТ 8486-86 и ГОСТ 33757-2016.</li>
@@ -1120,9 +1116,9 @@ def build_about() -> str:
   </div>
 </section>
 
-<section class="section">{render_route_explorer()}</section>
+<section class="section">{render_route_explorer(show_badge=False)}</section>
 
-{render_rfq_form("about-rfq", "Запросить коммерческое предложение")}"""
+{render_rfq_form("about-rfq", "Запросить коммерческое предложение", show_badge=False)}"""
     return render_page(
         "o-predpriyatii.html", "o-predpriyatii",
         "О предприятии — Леспромхоз «Кузнецкий», Пензенская область",
@@ -1136,10 +1132,10 @@ def build_contacts() -> str:
     hours = f"<p><strong>Режим работы:</strong> {e(c['work_hours'])}</p>" if c["work_hours"] else ""
     body = f"""<section class="section">
   <div class="eskd-box">
-    <div class="eskd-header"><div><span class="eskd-code">Контакты</span><h1>Как с нами связаться</h1></div></div>
+    <div class="eskd-header"><h1>Как с нами связаться</h1></div>
     <div class="contact-grid">
       <div class="contact-card contact-card-main">
-        <span class="eskd-code">Отдел продаж</span>
+        <h3>Отдел продаж</h3>
         <a class="contact-phone" href="tel:{e(c['phone_tel'])}">{e(c['phone'])}</a>
         <p>{e(c['phone_contact'])}</p>
         <p><strong>E-mail:</strong> <a href="mailto:{e(c['email'])}">{e(c['email'])}</a></p>
@@ -1147,7 +1143,7 @@ def build_contacts() -> str:
         <a class="btn btn-primary" href="tel:{e(c['phone_tel'])}">Позвонить</a>
       </div>
       <div class="contact-card">
-        <span class="eskd-code">Доставка и оплата</span>
+        <h3>Доставка и оплата</h3>
         <p><strong>Доставка</strong> — автотранспортом до склада покупателя по России, в Казахстан и Узбекистан. Стоимость рассчитываем под маршрут и объём. Возможен самовывоз с площадок в Кузнецке и Двориках.</p>
         <p><strong>Оплата</strong> — по договору поставки, условия указываем в коммерческом предложении. Документы: УПД с НДС 5 %, ЭСД ФГИС ЛК; на экспорт — фитосанитарный сертификат и таможенные документы.</p>
       </div>
@@ -1157,14 +1153,14 @@ def build_contacts() -> str:
 
 <section class="section" id="sites">
   <div class="eskd-box">
-    <div class="eskd-header"><div><span class="eskd-code">Адреса</span><h2>Производственные площадки</h2></div></div>
+    <div class="eskd-header"><h2>Производственные площадки</h2></div>
     {render_sites_grid()}
   </div>
 </section>
 
 <section class="section">
   <div class="eskd-box">
-    <div class="eskd-header"><div><span class="eskd-code">Реквизиты</span><h2>Карточка предприятия</h2></div></div>
+    <div class="eskd-header"><h2>Карточка предприятия</h2></div>
     <div class="table-wrap">
       <table class="spec-table requisites-table">
         <tbody>
@@ -1182,7 +1178,7 @@ def build_contacts() -> str:
   </div>
 </section>
 
-{render_rfq_form("contacts-rfq", "Написать в отдел продаж")}"""
+{render_rfq_form("contacts-rfq", "Написать в отдел продаж", show_badge=False)}"""
     contact_ld = org_ld()
     contact_ld["contactPoint"] = {
         "@type": "ContactPoint",
