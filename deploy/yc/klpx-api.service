@@ -1,0 +1,31 @@
+[Unit]
+Description=kuzlesprom.ru — сервер приёма заявок (FastAPI + SQLite WAL)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=klpx
+Group=klpx
+WorkingDirectory=/opt/klpx
+EnvironmentFile=/etc/klpx/klpx.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+UMask=0077
+ExecStart=/opt/klpx/venv/bin/uvicorn backend.app:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=always
+RestartSec=3
+
+# Ограничения процесса
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+ReadWritePaths=/var/lib/klpx
+ReadOnlyPaths=/opt/klpx /etc/klpx
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

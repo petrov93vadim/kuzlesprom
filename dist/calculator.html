@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Калькулятор загрузки машины пиломатериалом — Леспромхоз «Кузнецкий»</title>
+  <meta name="description" content="Расчёт объёма, массы и стоимости партии пиломатериалов и пеллет с учётом допустимой массы груза 21,5 т. Печать бланка запроса коммерческого предложения.">
+  <meta name="theme-color" content="#1A3A2A">
+  <link rel="canonical" href="https://kuzlesprom.ru/calculator.html">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:site_name" content="Леспромхоз «Кузнецкий»">
+  <meta property="og:title" content="Калькулятор загрузки машины пиломатериалом — Леспромхоз «Кузнецкий»">
+  <meta property="og:description" content="Расчёт объёма, массы и стоимости партии пиломатериалов и пеллет с учётом допустимой массы груза 21,5 т. Печать бланка запроса коммерческого предложения.">
+  <meta property="og:url" content="https://kuzlesprom.ru/calculator.html">
+  <meta property="og:image" content="https://kuzlesprom.ru/assets/img/hero-sawmill-truck.webp">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <script src="./assets/js/boot.js?v=ec014c6084"></script>
+  <link rel="stylesheet" href="./assets/css/site.css?v=ec014c6084">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Главная", "item": "https://kuzlesprom.ru/"}, {"@type": "ListItem", "position": 2, "name": "Калькулятор загрузки", "item": "https://kuzlesprom.ru/calculator.html"}]}</script>
+  <script defer src="./assets/js/config.js?v=ec014c6084"></script>
+  <script defer src="./assets/js/klpx-data.js?v=ec014c6084"></script>
+  <script defer src="./assets/js/app.js?v=ec014c6084"></script>
+  <script defer src="./assets/js/calculator.js?v=ec014c6084"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Перейти к содержанию</a>
+
+  <div class="klpx-topstrip">
+    <div class="container klpx-topstrip-inner">
+      <div class="klpx-topstrip-meta">
+        <span>Пензенская область, Кузнецкий район</span>
+        <span>Кузнецк • Дворики • Ясная Поляна</span>
+        
+      </div>
+      <div class="klpx-topstrip-meta">
+        <a href="mailto:info@kuzlesprom.ru">info@kuzlesprom.ru</a>
+        <button type="button" class="klpx-theme-btn js-theme-toggle" aria-pressed="false" aria-label="Переключить тему оформления">
+          <svg class="theme-icon theme-icon-moon" width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.6 12.7A7 7 0 0 1 7.3 3.4a7 7 0 1 0 9.3 9.3Z" fill="currentColor"/></svg><svg class="theme-icon theme-icon-sun" width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="10" y1="1.8" x2="10" y2="4.1"/><line x1="10" y1="15.9" x2="10" y2="18.2"/><line x1="1.8" y1="10" x2="4.1" y2="10"/><line x1="15.9" y1="10" x2="18.2" y2="10"/><line x1="4.2" y1="4.2" x2="5.8" y2="5.8"/><line x1="14.2" y1="14.2" x2="15.8" y2="15.8"/><line x1="15.8" y1="4.2" x2="14.2" y2="5.8"/><line x1="5.8" y1="14.2" x2="4.2" y2="15.8"/></g></svg>
+          <span class="js-theme-label">Тёмная тема</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <header class="klpx-header">
+    <div class="container klpx-header-inner">
+      <a class="klpx-brand-link" href="./index.html" aria-label="Леспромхоз «Кузнецкий» — на главную">
+        <span class="klpx-brand-seal" aria-hidden="true">
+          <img class="klpx-brand-seal-img" src="./assets/img/emblem-256.webp" alt="" width="80" height="80" decoding="async">
+        </span>
+        <span class="klpx-brand-plate">
+          <span class="klpx-brand-ribbon">
+            <span class="klpx-brand-title">КУЗНЕЦКИЙ</span>
+            <span class="klpx-brand-title">ЛЕСПРОМХОЗ</span>
+          </span>
+          <span class="klpx-brand-sub">ПЕНЗЕНСКАЯ ОБЛ. • ТРАССА М-5 «УРАЛ»</span>
+        </span>
+      </a>
+      <div class="header-phone">
+        <a class="header-phone-number" href="tel:+78415742340">+7 (84157) 4-23-40</a>
+        <span class="header-phone-caption">Отдел продаж: Захаров Виктор Васильевич, директор</span>
+      </div>
+      <div class="klpx-header-controls">
+        <div class="vat-switcher" role="group" aria-label="Налоговый режим цен"><button type="button" class="vat-btn" data-vat-btn="vat5" aria-pressed="true">Россия, НДС 5 %</button><button type="button" class="vat-btn" data-vat-btn="export_vat0" aria-pressed="false">Экспорт, НДС 0 %</button></div>
+        <a href="./calculator.html" class="truck-badge-link" title="Открыть расчёт заказа">
+          <span class="truck-badge-dot" aria-hidden="true"></span>
+          <span>
+            <strong class="truck-badge-title">Ваш расчёт</strong>
+            <span class="mono js-truck-summary truck-badge-text">Позиции не выбраны</span>
+          </span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <nav class="klpx-nav" aria-label="Основное меню">
+    <div class="container"><ul class="klpx-nav-list"><li><a class="klpx-nav-link" href="./index.html">Главная</a></li><li><a class="klpx-nav-link" href="./doska-brus.html">Доска и брус</a></li><li><a class="klpx-nav-link" href="./tara-pallety.html">Тара и пеллеты</a></li><li><a class="klpx-nav-link" href="./mebel-stolyarka.html">Мебельная заготовка</a></li><li><a class="klpx-nav-link" href="./kruglyak-fankryazh.html">Круглый лес</a></li><li><a class="klpx-nav-link" href="./export-sng.html">Экспорт</a></li><li><a class="klpx-nav-link is-active" href="./calculator.html" aria-current="page">Калькулятор</a></li><li><a class="klpx-nav-link" href="./o-predpriyatii.html">О предприятии</a></li><li><a class="klpx-nav-link" href="./kontakty.html">Контакты</a></li></ul></div>
+  </nav>
+
+  <div class="container breadcrumbs"><ol><li><a href="./index.html">Главная</a></li><li><a href="./calculator.html">Калькулятор загрузки</a></li></ol></div>
+
+  <main id="main-content" class="container">
+    <div class="print-only-header">
+  <strong>Запрос коммерческого предложения — расчёт партии</strong>
+  <table class="eskd-stamp-table">
+    <tr><td><strong>Поставщик:</strong> Общество с ограниченной ответственностью «Леспромхоз „Кузнецкий“»</td><td><strong>ИНН / КПП:</strong> 5819000034 / 580301001</td><td><strong>ОГРН:</strong> 1025800547410</td></tr>
+    <tr><td><strong>Юридический адрес:</strong> 442510, Пензенская обл., Кузнецкий р-н, с. Дворики, ул. Индустриальная, стр. 11</td><td><strong>Телефон:</strong> +7 (84157) 4-23-40</td><td><strong>Директор:</strong> Захаров Виктор Васильевич</td></tr>
+    <tr><td colspan="3"><span id="print-lot-meta" class="mono"></span></td></tr>
+  </table>
+</div>
+
+<section class="section" id="main-truck-calculator">
+  <div class="eskd-box">
+    <div class="eskd-header">
+      <div>
+        <span class="eskd-code">Калькулятор загрузки</span>
+        <h1>Расчёт объёма, массы и стоимости партии</h1>
+      </div>
+      <span class="vat-status-pill js-vat-pill">Цены с НДС 5 %</span>
+    </div>
+
+    <div class="calc-layout">
+      <div class="no-print calc-inputs">
+        <div class="eskd-panel">
+          <h3>1. Позиция из каталога</h3>
+          <label class="rfq-field">
+            <span>Позиция</span>
+            <select id="calc-sku-select" class="input"><optgroup label="Обрезная доска и брус"><option value="db-25-100-6000">Доска обрезная 25×100×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="db-25-150-6000">Доска обрезная 25×150×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="db-25-200-6000">Доска обрезная 25×200×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="db-32-150-6000">Доска обрезная 32×150×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="db-40-150-6000">Доска обрезная 40×150×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="db-40-200-6000">Доска обрезная 40×200×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="db-50-100-6000">Доска обрезная 50×100×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="db-50-150-6000">Доска обрезная 50×150×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="db-50-200-6000">Доска обрезная 50×200×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="db-100-100-6000">Брус 100×100×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="db-100-150-6000">Брус 100×150×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="db-150-150-6000">Брус 150×150×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="db-150-200-6000">Брус 150×200×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="db-200-200-6000">Брус 200×200×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="db-40-50-6000">Брусок 40×50×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="db-50-50-6000">Брусок 50×50×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="db-50-150-6000-g2">Доска обрезная 50×150×6000, 2-й сорт — от 15 000 ₽/м³</option><option value="db-25-150-6000-birch">Доска обрезная лиственная 25×150×6000, 1–2-й сорт — от 15 000 ₽/м³</option><option value="db-planed-45-145-6000">Доска сухая строганая 45×145×6000, Сорт АВ — от 15 000 ₽/м³</option><option value="db-shpunt-36-135-6000">Доска пола шпунтованная 36×135×6000, Сорт АВ — от 15 000 ₽/м³</option><option value="db-house-145-145-6000">Брус стеновой профилированный 145×145×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="db-house-190-145-6000">Брус стеновой 190×145×6000, 1-й сорт — от 15 000 ₽/м³</option></optgroup><optgroup label="Тарная доска, заготовка для поддонов и пеллеты"><option value="tp-22-100-1200">Доска для поддонов 22×100×1200, 1–2-й сорт — от 15 000 ₽/м³</option><option value="tp-22-145-1200">Доска для поддонов 22×145×1200, 1–2-й сорт — от 15 000 ₽/м³</option><option value="tp-22-98-1200">Доска для поддонов 22×98×1200, 1–2-й сорт — от 15 000 ₽/м³</option><option value="tp-20-100-2400">Тарная доска 20×100×2400, 2-й сорт — от 15 000 ₽/м³</option><option value="tp-75-100-1200">Брусок для шашек 75×100×1200, 1–2-й сорт — от 15 000 ₽/м³</option><option value="tp-100-100-1200">Брусок для шашек 100×100×1200, 1–2-й сорт — от 15 000 ₽/м³</option><option value="tp-25-150-6000-g3">Доска обрезная 2–3-го сорта 25×150×6000, 2–3-й сорт — от 15 000 ₽/м³</option><option value="tp-40-150-6000-g3">Доска обрезная 2–3-го сорта 40×150×6000, 2–3-й сорт — от 15 000 ₽/м³</option><option value="tp-pellets-6mm-svetl">Пеллеты топливные светлые, Ø 6 мм Биг-бэг 1 000 кг, Светлые — по запросу</option><option value="tp-pellets-8mm-ind">Пеллеты топливные промышленные, Ø 8 мм Биг-бэг 1 000 кг, Промышленные — по запросу</option></optgroup><optgroup label="Мебельный брусок и столярная доска"><option value="ms-40-50-3000-birch">Брусок каркасный 40×50×3000, 1-й сорт — от 15 000 ₽/м³</option><option value="ms-50-50-3000-pine">Брусок каркасный 50×50×3000, 1-й сорт — от 15 000 ₽/м³</option><option value="ms-30-50-3000-birch">Брусок каркасный 30×50×3000, 1-й сорт — от 15 000 ₽/м³</option><option value="ms-50-150-3000-birch">Доска столярная обрезная 50×150×3000, 0–1-й сорт — от 15 000 ₽/м³</option><option value="ms-50-200-3000-oak">Доска столярная необрезная 50×200×3000, 0–1-й сорт — от 15 000 ₽/м³</option><option value="ms-30-150-3000-pine">Доска столярная обрезная 30×150×3000, 0–1-й сорт — от 15 000 ₽/м³</option><option value="ms-25-120-3000-aspen">Доска столярная 25×120×3000, 1-й сорт — от 15 000 ₽/м³</option><option value="ms-profiled-20-140-3000">Доска строганая профилированная 20×140×3000, 0–1-й сорт — от 15 000 ₽/м³</option></optgroup><optgroup label="Круглый лес"><option value="kr-fankryazh-18">Фанкряж берёзовый, Ø 18–24 см Ø 18–24 см × 5,2 м, 1–2-й сорт — по запросу</option><option value="kr-fankryazh-26">Фанкряж берёзовый, Ø от 26 см Ø от 26 см × 5,2 м, 1-й сорт — по запросу</option><option value="kr-pilo-pine-16">Пиловочник хвойный, Ø 16–24 см Ø 16–24 см × 6 м, 1–2-й сорт — по запросу</option><option value="kr-pilo-pine-26">Пиловочник хвойный, Ø от 26 см Ø от 26 см × 6 м, 1-й сорт — по запросу</option><option value="kr-pilo-leaf-18">Пиловочник лиственный, Ø от 18 см Ø от 18 см × 4 м, 2-й сорт — по запросу</option><option value="kr-balance-dsp">Балансы и техсырьё Ø 8–16 см × 4 м, Техсырьё — по запросу</option><option value="kr-rudstoyka">Рудничная стойка Ø 12–18 см × 4 м, ГОСТ 616-83 — по запросу</option></optgroup><optgroup label="Экспорт пиломатериалов"><option value="ex-50-150-6000">Доска обрезная экспортная 50×150×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="ex-50-200-6000">Доска обрезная экспортная 50×200×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="ex-25-150-6000">Доска обрезная экспортная 25×150×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="ex-150-150-6000">Брус экспортный 150×150×6000, 1-й сорт — от 15 000 ₽/м³</option><option value="ex-22-100-1200-ht">Доска для поддонов с термообработкой 22×100×1200, 1–2-й сорт — от 15 000 ₽/м³</option></optgroup></select>
+          </label>
+          <p id="calc-sku-summary" class="calc-sku-summary mono" aria-live="polite"></p>
+          <div class="calc-row">
+            <label class="rfq-field">
+              <span id="calc-sku-qty-label">Количество, м³</span>
+              <input id="calc-sku-vol" class="input" type="number" step="0.5" min="0.5" value="9">
+            </label>
+            <label class="rfq-field">
+              <span>Цена за единицу, ₽</span>
+              <input id="calc-sku-price" class="input" type="number" step="500" min="15000" max="25000" value="15000">
+            </label>
+          </div>
+          <button type="button" id="calc-add-sku-btn" class="btn btn-primary">Добавить в расчёт</button>
+          <p class="table-note">Цена пиломатериалов — от 15 000 ₽ до 25 000 ₽ за 1 м³ с НДС 5 %, в зависимости от сорта, сушки и объёма. Точную цену подтвердим в коммерческом предложении. Цену круглого леса и пеллет уточняйте по телефону — при желании впишите её сами.</p>
+        </div>
+
+        <div class="eskd-panel">
+          <h3>2. Нестандартное сечение</h3>
+          <div class="rfq-grid calc-custom-grid">
+            <label class="rfq-field"><span>Толщина, мм</span><input id="calc-custom-t" class="input" type="number" value="50" min="10" max="300"></label>
+            <label class="rfq-field"><span>Ширина, мм</span><input id="calc-custom-w" class="input" type="number" value="150" min="20" max="400"></label>
+            <label class="rfq-field"><span>Длина, мм</span><input id="calc-custom-l" class="input" type="number" value="6000" min="300" max="7000"></label>
+            <label class="rfq-field">
+              <span>Ввод</span>
+              <select id="calc-custom-mode" class="input">
+                <option value="pcs">в штуках</option>
+                <option value="m3">в кубометрах</option>
+              </select>
+            </label>
+            <label class="rfq-field"><span>Количество</span><input id="calc-custom-qty" class="input" type="number" step="1" min="0.1" value="100"></label>
+            <label class="rfq-field">
+              <span>Порода</span>
+              <select id="calc-custom-species" class="input">
+                <option value="pine">Сосна</option>
+                <option value="spruce">Ель</option>
+                <option value="birch">Берёза</option>
+                <option value="oak">Дуб</option>
+                <option value="aspen">Осина</option>
+              </select>
+            </label>
+            <label class="rfq-field rfq-field-full">
+              <span>Влажность (влияет на массу)</span>
+              <select id="calc-custom-moisture" class="input">
+                <option value="ev">Естественная влажность</option>
+                <option value="trans">Транспортная сушка 18–22 %</option>
+                <option value="dry">Камерная сушка 8–12 %</option>
+              </select>
+            </label>
+          </div>
+          <p id="calc-custom-preview" class="mono calc-sku-summary"></p>
+          <button type="button" id="calc-add-custom-btn" class="btn btn-pine">Добавить сечение в расчёт</button>
+        </div>
+      </div>
+
+      <div class="calc-side">
+        <div class="eskd-panel calc-truck-panel">
+          <div class="calc-truck-body">
+            <h3>Загрузка машины</h3>
+            <div class="gauge-block">
+              <div class="gauge-head"><span>Объём груза</span><span id="gauge-vol-label">0,00 / 38,0 м³</span></div>
+              <div class="gauge-track"><div id="gauge-vol-fill" class="gauge-fill" style="width:0%;"></div></div>
+              <small class="gauge-note">Ориентир для пакетов длиной 6 м в тентованном полуприцепе</small>
+            </div>
+            <div class="gauge-block">
+              <div class="gauge-head"><span>Масса груза</span><span id="gauge-wt-label">0,00 / 21,50 т</span></div>
+              <div class="gauge-track"><div id="gauge-wt-fill" class="gauge-fill" style="width:0%;"></div></div>
+              <small class="gauge-note">Допустимая масса груза автопоезда — до 21,5 т</small>
+            </div>
+            <div id="calc-weight-alert" class="alert-box is-danger" hidden>Масса груза больше 21,5 т — столько в одну машину не поместится. Уменьшите объём, выберите сухой пиломатериал или разделите заказ на две машины.</div>
+          </div>
+          <div class="calc-truck-footer">
+            <div class="calc-totals">
+              <div class="kpi-cell"><strong id="calc-total-m3">0,00 м³</strong><span>объём</span></div>
+              <div class="kpi-cell"><strong id="calc-total-tons">0,00 т</strong><span>масса</span></div>
+              <div class="kpi-cell"><strong id="calc-total-rub">0 ₽</strong><span id="calc-total-rub-caption">стоимость с НДС 5 %</span></div>
+            </div>
+            <label class="rfq-field no-print">
+              <span>Город доставки</span>
+              <select id="calc-route-select" class="input"><option value="penza-kuznetsk">Кузнецк, Пенза и область (≈120 км)</option><option value="samara">Самара, Тольятти (≈270 км)</option><option value="saratov">Саратов, Энгельс (≈230 км)</option><option value="volgograd">Волгоград, Волжский (≈600 км)</option><option value="rostov">Ростов-на-Дону (≈1080 км)</option><option value="krasnodar">Краснодар (≈1340 км)</option><option value="stavropol">Ставрополь, Пятигорск (≈1250 км)</option><option value="uralsk">Уральск (Казахстан) (≈570 км)</option><option value="aktobe">Актобе (Казахстан) (≈950 км)</option><option value="tashkent">Ташкент (Узбекистан) (≈2610 км)</option></select>
+            </label>
+            <p id="calc-route-info" class="mono route-meta no-print"></p>
+            <p class="calc-load-norm no-print">Норма загрузки одной машины: 25–30 м³ доски естественной влажности, 36–40 м³ сухой доски или 20 т пеллет.</p>
+          </div>
+        </div>
+
+        <div class="eskd-panel calc-actions-panel no-print">
+          <span class="calc-actions-title mono">Управление расчётом</span>
+          <div class="calc-actions-grid">
+            <button type="button" id="calc-fill-rfq-btn" class="btn btn-sm btn-primary">Перенести в заявку</button>
+            <button type="button" id="calc-print-btn" class="btn btn-sm btn-pine">Печать или PDF</button>
+            <button type="button" id="calc-export-txt-btn" class="btn btn-sm">Скачать .txt</button>
+            <button type="button" id="calc-clear-btn" class="btn btn-sm">Очистить расчёт</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="calc-table-block">
+      <div class="calc-table-head">
+        <h3>Состав партии</h3>
+      </div>
+      <div class="table-wrap">
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Позиция</th>
+              <th>Порода и влажность</th>
+              <th>Количество</th>
+              <th>Масса</th>
+              <th>Цена за единицу, ₽</th>
+              <th>Сумма</th>
+              <th class="no-print"><span class="sr-only">Действие</span></th>
+            </tr>
+          </thead>
+          <tbody id="calc-spec-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="calc-rfq">
+  <div class="eskd-box">
+    <div class="eskd-header">
+      <div>
+        <span class="eskd-code">Заявка на расчёт</span>
+        <h2>Отправить расчёт и получить коммерческое предложение</h2>
+      </div>
+      <span class="vat-status-pill js-vat-pill">Цены с НДС 5 %</span>
+    </div>
+    <p>Подготовим коммерческое предложение с ценой и сроками отгрузки. Позиции из калькулятора прикладываются к заявке автоматически. Если удобнее голосом — звоните: <a href="tel:+78415742340">+7 (84157) 4-23-40</a>.</p>
+    <form data-rfq-form="true" novalidate>
+      <div class="hp-trap" aria-hidden="true">
+        <label>Сайт организации <input type="text" name="website_hp" tabindex="-1" autocomplete="off" value=""></label>
+      </div>
+      <div class="rfq-grid">
+        <label class="rfq-field">
+          <span>Имя и должность *</span>
+          <input class="input" type="text" name="contact_name" required autocomplete="name" placeholder="Например: Алексей Петрович, снабженец">
+        </label>
+        <label class="rfq-field">
+          <span>Телефон или рабочий e-mail *</span>
+          <input class="input" type="text" name="contact_channel" required autocomplete="tel" placeholder="+7 900 000-00-00 или name@company.ru">
+        </label>
+        <label class="rfq-field">
+          <span>Компания или ИНН</span>
+          <input class="input" type="text" name="company_inn" autocomplete="organization" placeholder="Необязательно">
+        </label>
+        <label class="rfq-field">
+          <span>Город доставки</span>
+          <input class="input" type="text" name="delivery_region" value="" placeholder="Например: Самара или самовывоз">
+        </label>
+        <label class="rfq-field rfq-field-full">
+          <span>Что нужно</span>
+          <textarea class="input" name="spec_comment" rows="3" placeholder="Сечения, порода, сорт, влажность, объём и желаемые сроки"></textarea>
+        </label>
+      </div>
+
+      <div class="consent-stack">
+        <label class="consent-item">
+          <input type="checkbox" name="consent_pdn" required>
+          <span>Даю согласие ООО «Леспромхоз „Кузнецкий“» (ИНН 5819000034, ОГРН 1025800547410) на обработку моих персональных данных на условиях <a href="./consent.html">Согласия на обработку персональных данных</a> для расчёта стоимости и подготовки коммерческого предложения. С <a href="./privacy.html">Политикой обработки персональных данных</a> ознакомлен(а).</span>
+        </label>
+        <label class="consent-item">
+          <input type="checkbox" name="consent_ads">
+          <span>Согласен(на) получать сообщения об актуальных ценах и наличии продукции.</span>
+        </label>
+      </div>
+
+      <div class="alert-box is-danger rfq-form-error" data-rfq-error hidden role="alert"></div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" disabled>Отправить заявку</button>
+        <a href="./calculator.html" class="btn">Открыть калькулятор</a>
+      </div>
+    </form>
+  </div>
+</section>
+  </main>
+
+  <footer class="klpx-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-requisites">
+          <h3>Реквизиты</h3>
+          <p>
+            <strong>Общество с ограниченной ответственностью «Леспромхоз „Кузнецкий“»</strong><br>
+            ИНН 5819000034 • КПП 580301001 • ОГРН 1025800547410 • ОКПО 05042457<br>
+            Юридический адрес: 442510, Пензенская обл., Кузнецкий р-н, с. Дворики, ул. Индустриальная, стр. 11<br>
+            Директор: Захаров Виктор Васильевич<br>
+            Телефон: <a href="tel:+78415742340">+7 (84157) 4-23-40</a> • E-mail: <a href="mailto:info@kuzlesprom.ru">info@kuzlesprom.ru</a>
+          </p>
+          <ul class="footer-sites"><li>г. Кузнецк: Пензенская обл., г. Кузнецк, ул. Республики, 15</li><li>с. Дворики: 442510, Пензенская обл., Кузнецкий р-н, с. Дворики, ул. Индустриальная, стр. 11</li><li>с. Ясная Поляна: Пензенская обл., Кузнецкий р-н, с. Ясная Поляна, ул. Кирпичная, 1</li></ul>
+        </div>
+        <div>
+          <h3>Продукция</h3>
+          <ul class="footer-links">
+            <li><a href="./doska-brus.html">Обрезная доска и брус</a></li>
+            <li><a href="./tara-pallety.html">Тарная доска и пеллеты</a></li>
+            <li><a href="./mebel-stolyarka.html">Мебельная заготовка</a></li>
+            <li><a href="./kruglyak-fankryazh.html">Круглый лес</a></li>
+            <li><a href="./export-sng.html">Экспорт в Казахстан и Узбекистан</a></li>
+            <li><a href="./calculator.html">Калькулятор загрузки</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Информация</h3>
+          <ul class="footer-links">
+            <li><a href="./o-predpriyatii.html">О предприятии</a></li>
+            <li><a href="./kontakty.html">Контакты</a></li>
+            <li><a href="./privacy.html">Политика обработки персональных данных</a></li>
+            <li><a href="./consent.html">Согласие на обработку персональных данных</a></li>
+          </ul>
+          <button type="button" id="klpx-cookie-manage-btn" class="btn btn-sm js-open-cookie-settings">Управление cookie и отзыв согласия (очистить данные)</button>
+        </div>
+      </div>
+      <div class="footer-disclaimer">
+        Цены на сайте справочные и не являются публичной офертой (ст. 437 ГК РФ). Сайт не использует внешние шрифты, счётчики и сервисы — данные посетителей не передаются за рубеж.
+      </div>
+    </div>
+  </footer>
+
+  <aside id="klpx-cookie-banner" class="cookie-banner" role="dialog" aria-label="Настройки cookie и локального хранилища" hidden>
+    <strong>Мы храним настройки в вашем браузере</strong>
+    <p>Сайт запоминает выбранные позиции расчёта, налоговый режим и тему оформления (технические данные). Аналитические данные не собираются, пока вы не разрешите. Внешних счётчиков на сайте нет.</p>
+    <div id="klpx-cookie-settings" class="cookie-settings" hidden>
+      <label class="cookie-option"><input type="checkbox" checked disabled><span>Технические — нужны для работы калькулятора и настроек</span></label>
+      <label class="cookie-option"><input type="checkbox" id="klpx-cookie-analytics"><span>Аналитические — по умолчанию выключены</span></label>
+      <div class="cookie-actions">
+        <button type="button" id="klpx-cookie-save-custom" class="btn btn-sm btn-pine">Сохранить выбор</button>
+        <button type="button" id="klpx-cookie-revoke-all" class="btn btn-sm">Отозвать согласие и очистить данные</button>
+      </div>
+    </div>
+    <div class="cookie-actions">
+      <button type="button" id="klpx-cookie-accept-all" class="btn btn-sm btn-primary">Принять все</button>
+      <button type="button" id="klpx-cookie-tech-only" class="btn btn-sm btn-pine">Только технические</button>
+      <button type="button" id="klpx-cookie-customize" class="btn btn-sm">Настроить</button>
+    </div>
+  </aside>
+
+  <div id="klpx-rfq-modal" class="klpx-modal" role="dialog" aria-modal="true" aria-labelledby="klpx-modal-title" hidden>
+    <div class="klpx-modal-dialog">
+      <div class="modal-head">
+        <h3 id="klpx-modal-title">Заявка сформирована</h3>
+        <button type="button" id="klpx-modal-close" class="btn btn-sm">Закрыть</button>
+      </div>
+      <div id="klpx-modal-uid-banner" class="lead-uid-banner" hidden></div>
+      <p id="klpx-modal-status"></p>
+      <pre id="klpx-modal-text" class="rfq-preview-pre"></pre>
+      <div class="modal-actions">
+        <button type="button" id="klpx-modal-copy" class="btn btn-pine">Скопировать текст заявки</button>
+        <button type="button" id="klpx-modal-download" class="btn">Скачать заявку (.txt)</button>
+        <a id="klpx-modal-mailto" href="mailto:info@kuzlesprom.ru" class="btn">Отправить на почту</a>
+        <a href="tel:+78415742340" class="btn btn-primary">Позвонить +7 (84157) 4-23-40</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

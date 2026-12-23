@@ -1,0 +1,23 @@
+{
+  "name": "Леспромхоз «Кузнецкий» — пиломатериалы и пеллеты",
+  "short_name": "Леспромхоз",
+  "description": "Пиломатериалы, пеллеты и круглый лес от производителя из Кузнецкого района Пензенской области",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "lang": "ru",
+  "background_color": "#F2EDE2",
+  "theme_color": "#1A3A2A",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "./assets/img/emblem-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

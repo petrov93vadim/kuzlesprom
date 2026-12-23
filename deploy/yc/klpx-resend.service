@@ -1,0 +1,19 @@
+[Unit]
+Description=kuzlesprom.ru — повторная отправка неотправленных уведомлений о заявках
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=klpx
+Group=klpx
+WorkingDirectory=/opt/klpx
+EnvironmentFile=/etc/klpx/klpx.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+UMask=0077
+ExecStart=/opt/klpx/venv/bin/python /opt/klpx/backend/resend_pending.py
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/klpx
+ReadOnlyPaths=/opt/klpx /etc/klpx
