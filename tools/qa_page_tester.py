@@ -184,14 +184,8 @@ BROWSER_AUDIT_JS = r"""
   }
   const calcLeft = document.querySelector('.calc-inputs');
   const calcRight = document.querySelector('.calc-side');
-  let calcHeightDiff = null;
+  let calcButtonsMaxBottom = null;
   if (calcLeft && calcRight && cw > 1024) {
-    const lh = calcLeft.getBoundingClientRect().height;
-    const rh = calcRight.getBoundingClientRect().height;
-    calcHeightDiff = Number(Math.abs(lh - rh).toFixed(2));
-    if (calcHeightDiff > 2.0) {
-      issues.push(`Calculator columns unequal height: left=${lh.toFixed(1)}px, right=${rh.toFixed(1)}px (diff=${calcHeightDiff}px)`);
-    }
     const truck = document.querySelector('.calc-truck-panel');
     const actions = document.querySelector('.calc-actions-panel');
     if (!truck || !actions || !calcRight.contains(actions)) {
@@ -199,6 +193,24 @@ BROWSER_AUDIT_JS = r"""
     } else if (actions.getBoundingClientRect().top < truck.getBoundingClientRect().bottom - 1) {
       issues.push('Calculator actions panel must sit below truck loading panel');
     }
+    const calcBtnIds = [
+      'calc-add-sku-btn', 'calc-add-custom-btn',
+      'calc-fill-rfq-btn', 'calc-print-btn', 'calc-export-txt-btn', 'calc-clear-btn'
+    ];
+    let maxBottom = 0;
+    for (const id of calcBtnIds) {
+      const btn = document.getElementById(id);
+      if (!btn) {
+        issues.push(`Missing calculator button #${id}`);
+      } else {
+        const b = btn.getBoundingClientRect().bottom;
+        if (b > maxBottom) maxBottom = b;
+        if (cw >= 1280 && window.innerHeight >= 900 && window.scrollY === 0 && b > window.innerHeight) {
+          issues.push(`Button #${id} below fold at scrollY=0: bottom=${b.toFixed(1)}px > innerHeight=${window.innerHeight}px`);
+        }
+      }
+    }
+    calcButtonsMaxBottom = Number(maxBottom.toFixed(2));
   }
   const telBtn = document.querySelector('a[href="tel:+78415742340"].btn-primary');
   return {
@@ -206,7 +218,7 @@ BROWSER_AUDIT_JS = r"""
     clientWidth: cw,
     scrollWidth: sw,
     theme,
-    calcHeightDiff,
+    calcButtonsMaxBottom,
     hasPrimaryTelButton: !!telBtn,
     issues
   };

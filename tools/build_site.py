@@ -373,7 +373,7 @@ def render_page(filename: str, page_id: str, title: str, description: str,
   <script defer src="{asset('./assets/js/app.js')}"></script>
   <script defer src="{asset('./assets/js/calculator.js')}"></script>
 </head>
-<body>
+<body data-page="{e(page_id)}">
   <a class="skip-link" href="#main-content">Перейти к содержанию</a>
 
   <div class="klpx-topstrip">
@@ -1004,9 +1004,9 @@ def build_calculator() -> str:
           </div>
           <div class="calc-truck-footer">
             <div class="calc-totals">
-              <div class="kpi-cell"><strong id="calc-total-m3">0,00 м³</strong><span>объём</span></div>
-              <div class="kpi-cell"><strong id="calc-total-tons">0,00 т</strong><span>масса</span></div>
-              <div class="kpi-cell"><strong id="calc-total-rub">0 ₽</strong><span id="calc-total-rub-caption">стоимость с НДС 5 %</span></div>
+              <div class="kpi-cell"><strong id="calc-total-m3">0,00 м³</strong><span class="sr-only">объём</span></div>
+              <div class="kpi-cell"><strong id="calc-total-tons">0,00 т</strong><span class="sr-only">масса</span></div>
+              <div class="kpi-cell"><strong id="calc-total-rub">0 ₽</strong><span id="calc-total-rub-caption" class="sr-only">стоимость с НДС 5 %</span></div>
             </div>
             <label class="rfq-field no-print">
               <span>Город доставки</span>
