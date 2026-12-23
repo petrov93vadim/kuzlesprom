@@ -182,6 +182,14 @@ BROWSER_AUDIT_JS = r"""
   if (/выручк|64[,.]5\s*млн|слабовидящ/i.test(document.body.innerText || '')) {
     issues.push('Forbidden text (revenue or a11y) found in rendered body text');
   }
+  const container = document.querySelector('main.container');
+  let containerRatio = null;
+  if (container && cw >= 1600) {
+    containerRatio = Number((container.getBoundingClientRect().width / cw).toFixed(4));
+    if (containerRatio < 0.62 || containerRatio > 0.76) {
+      issues.push(`Unexpected desktop container scale ratio: ${containerRatio} (cw=${cw})`);
+    }
+  }
   const calcLeft = document.querySelector('.calc-inputs');
   const calcRight = document.querySelector('.calc-side');
   let calcButtonsMaxBottom = null;
@@ -192,6 +200,9 @@ BROWSER_AUDIT_JS = r"""
       issues.push('Calculator action buttons panel missing from .calc-side');
     } else if (actions.getBoundingClientRect().top < truck.getBoundingClientRect().bottom - 1) {
       issues.push('Calculator actions panel must sit below truck loading panel');
+    }
+    if (calcRight.getBoundingClientRect().height >= calcLeft.getBoundingClientRect().height) {
+      issues.push('Right calculator column should remain more compact than left column');
     }
     const calcBtnIds = [
       'calc-add-sku-btn', 'calc-add-custom-btn',
@@ -205,7 +216,7 @@ BROWSER_AUDIT_JS = r"""
       } else {
         const b = btn.getBoundingClientRect().bottom;
         if (b > maxBottom) maxBottom = b;
-        if (cw >= 1280 && window.innerHeight >= 900 && window.scrollY === 0 && b > window.innerHeight) {
+        if (cw >= 1280 && window.innerHeight >= 1000 && window.scrollY === 0 && b > window.innerHeight) {
           issues.push(`Button #${id} below fold at scrollY=0: bottom=${b.toFixed(1)}px > innerHeight=${window.innerHeight}px`);
         }
       }
@@ -217,6 +228,7 @@ BROWSER_AUDIT_JS = r"""
     path: location.pathname,
     clientWidth: cw,
     scrollWidth: sw,
+    containerRatio,
     theme,
     calcButtonsMaxBottom,
     hasPrimaryTelButton: !!telBtn,

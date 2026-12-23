@@ -373,7 +373,7 @@ def render_page(filename: str, page_id: str, title: str, description: str,
   <script defer src="{asset('./assets/js/app.js')}"></script>
   <script defer src="{asset('./assets/js/calculator.js')}"></script>
 </head>
-<body data-page="{e(page_id)}">
+<body>
   <a class="skip-link" href="#main-content">Перейти к содержанию</a>
 
   <div class="klpx-topstrip">
