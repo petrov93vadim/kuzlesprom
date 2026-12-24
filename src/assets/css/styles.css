@@ -505,15 +505,17 @@ html[data-theme="dark"] .klpx-to-top:focus-visible {
   background: var(--pine-mid);
   color: #FFFFFF;
 }
-/* На тач-устройствах кнопка не «залипает» непрозрачной после нажатия */
-@media (hover: none) {
+/* На сенсорных экранах (телефоны и планшеты) кнопка не «залипает» непрозрачной после касания */
+@media (hover: none) and (pointer: coarse) {
   .klpx-to-top:hover {
-    background: rgba(250, 247, 240, 0.66);
+    background: rgba(250, 247, 240, 0.70);
     color: var(--pine-dark);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.08);
   }
   html[data-theme="dark"] .klpx-to-top:hover {
-    background: rgba(23, 36, 30, 0.66);
+    background: rgba(23, 36, 30, 0.70);
     color: #E3B969;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.40), 0 1px 3px rgba(0, 0, 0, 0.22);
   }
   .klpx-to-top:active,
   .klpx-to-top:focus-visible {
@@ -1254,4 +1256,13 @@ select { min-width: 0; text-overflow: ellipsis; white-space: nowrap; overflow: h
   .hero-emblem-seal { width: 76px; height: 76px; }
   .eskd-box { padding: 16px; }
   .filter-count { margin-left: 0; }
+}
+
+@media (max-width: 680px) and (hover: none) and (pointer: coarse) {
+  .klpx-to-top:hover { background: rgba(250, 247, 240, 0.66); }
+  html[data-theme="dark"] .klpx-to-top:hover { background: rgba(23, 36, 30, 0.66); }
+  .klpx-to-top:active,
+  .klpx-to-top:focus-visible { background: var(--pine-dark); color: var(--brass-light); }
+  html[data-theme="dark"] .klpx-to-top:active,
+  html[data-theme="dark"] .klpx-to-top:focus-visible { background: var(--pine-mid); color: #FFFFFF; }
 }

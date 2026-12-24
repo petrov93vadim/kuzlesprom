@@ -300,7 +300,7 @@ def find_browser() -> str | None:
 
 
 class Browser:
-    def __init__(self, exe: str) -> None:
+    def __init__(self, exe: str, extra_args: list[str] | None = None) -> None:
         self.profile = tempfile.mkdtemp(prefix="klpx-ui-test-")
         args = [
             exe, "--headless=new", "--remote-debugging-port=0", f"--user-data-dir={self.profile}",
@@ -308,8 +308,11 @@ class Browser:
             "--mute-audio", "--disable-extensions", "--disable-background-networking",
             "--disable-component-update", "--disable-sync", "--disable-default-apps",
             "--disable-features=Translate,MediaRouter,OptimizationHints",
-            "--allow-file-access-from-files", "--force-color-profile=srgb", "about:blank",
+            "--allow-file-access-from-files", "--force-color-profile=srgb",
         ]
+        if extra_args:
+            args.extend(extra_args)
+        args.append("about:blank")
         if platform.system() == "Linux":
             args.insert(1, "--no-sandbox")
         self.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -1515,6 +1518,51 @@ def t_totop_desktop_all_pages(r: Runner) -> None:
             p.assert_no_errors()
         finally:
             p.close()
+
+
+@test("to-top: Linux headless без мыши (hover:none, pointer:none) сохраняет десктопный hover, а touch (pointer:coarse) не залипает")
+def t_totop_hover_media_regression(r: Runner) -> None:
+    exe = find_browser()
+    r.ok(bool(exe), "не найден браузер для эмуляции Linux headless")
+    sim = Browser(exe, extra_args=[
+        "--blink-settings=primaryHoverType=1,availableHoverTypes=1,primaryPointerType=1,availablePointerTypes=1"
+    ])
+    try:
+        for theme, expected_hover in (("light", "rgb(26, 58, 42)"), ("dark", "rgb(31, 67, 50)")):
+            p = Page(sim, 1920, 1080, mobile=False, theme=theme)
+            try:
+                p.goto(r.url("index.html"))
+                mq = p.eval("({hn: matchMedia('(hover: none)').matches, pn: matchMedia('(pointer: none)').matches})")
+                r.ok(mq["hn"] and mq["pn"], f"эмуляция Linux headless не сработала: {mq}")
+                p.scroll_to(3000)
+                p.sleep(0.45)
+                x, y = p.center(".js-to-top")
+                p.hover(x, y)
+                p.sleep(0.25)
+                bg = p.style(".js-to-top", "background-color")
+                r.ok(bg == expected_hover, f"Linux headless {theme}: hover={bg}, ожидался {expected_hover}")
+                p.assert_no_errors()
+            finally:
+                p.close()
+    finally:
+        sim.close()
+
+    # На сенсорном устройстве (hover: none и pointer: coarse) кнопка не должна залипать в плотном hover
+    pm = r.page(390, 844, theme="light")
+    try:
+        pm.goto(r.url("tara-pallety.html"))
+        mq = pm.eval("({hn: matchMedia('(hover: none)').matches, pc: matchMedia('(pointer: coarse)').matches})")
+        r.ok(mq["hn"] and mq["pc"], f"эмуляция touch не сработала: {mq}")
+        pm.scroll_to(1600)
+        pm.sleep(0.45)
+        x, y = pm.center(".js-to-top")
+        pm.hover(x, y)
+        pm.sleep(0.25)
+        bg = pm.style(".js-to-top", "background-color")
+        r.ok(bg == "rgba(250, 247, 240, 0.66)", f"touch hover залип: {bg}, ожидался rgba(250, 247, 240, 0.66)")
+        pm.assert_no_errors()
+    finally:
+        pm.close()
 
 
 @test("to-top: работает с клавиатуры (Tab до кнопки, Enter)")

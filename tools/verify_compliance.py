@@ -425,6 +425,7 @@ def _check_mobile_menu_and_to_top(css: str) -> list[str]:
         "rgba(26, 58, 42, 0.88)": "лёгкая прозрачность выезжающего меню",
         "touch-action: pan-y": "защита жестов прокрутки внутри меню",
         "calc(1ch +": "сейф-марджин текста справа в 1 символ от самой длинной строки",
+        "@media (hover: none) and (pointer: coarse)": "защита от залипания hover только для сенсорных экранов",
         ".cookie-banner:not([hidden]) ~ .klpx-to-top.is-visible": "кнопка «Наверх» не перекрывает cookie-баннер",
         "prefers-reduced-motion: reduce": "уважение к prefers-reduced-motion",
         "@media (max-width: 680px)": "мобильная точка 680 px",
@@ -434,6 +435,8 @@ def _check_mobile_menu_and_to_top(css: str) -> list[str]:
     for needle, label in css_required.items():
         if needle not in css:
             errors.append(f"[MENU] site.css: нет «{needle}» ({label})")
+    if re.search(r"@media\s*\(\s*hover\s*:\s*none\s*\)\s*\{", css):
+        errors.append("[TOTOP] site.css: голый @media (hover: none) ломает :hover на Linux без аппаратной мыши — используйте and (pointer: coarse)")
     # Таблицы: .sr-only внутри .table-wrap не должны расширять страницу на телефоне
     m = re.search(r"\.table-wrap\s*\{([^}]*)\}", css)
     if not m or "position: relative" not in m.group(1):
