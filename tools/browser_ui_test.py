@@ -497,6 +497,23 @@ class Page:
             self.sleep(0.016)
         self.call("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
 
+    def swipe_path(self, points: list[tuple[float, float]], duration_ms: int = 200) -> None:
+        """Свайп пальцем по произвольной ломаной траектории с заданной общей длительностью."""
+        if len(points) < 2:
+            raise ValueError("swipe_path требует минимум 2 точки")
+        pt = lambda xx, yy: [{"x": xx, "y": yy, "radiusX": 4, "radiusY": 4, "force": 1, "id": 1}]  # noqa: E731
+        step_s = max(0.008, (duration_ms / 1000.0) / (len(points) - 1))
+        self.call("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": pt(*points[0])})
+        for xx, yy in points[1:]:
+            self.sleep(step_s)
+            self.call("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": pt(xx, yy)})
+        self.call("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+    def swipe_xy(self, x0: float, y0: float, x1: float, y1: float, steps: int = 12, duration_ms: int = 200) -> None:
+        """Прямой свайп пальцем из (x0, y0) в (x1, y1)."""
+        pts = [(x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps) for i in range(steps + 1)]
+        self.swipe_path(pts, duration_ms=duration_ms)
+
     KEYS = {"Escape": ("Escape", 27, ""), "Tab": ("Tab", 9, ""), "Enter": ("Enter", 13, "\r"), "Space": (" ", 32, " ")}
 
     def key(self, name: str, shift: bool = False) -> None:
@@ -866,8 +883,47 @@ def t_drawer_open(r: Runner) -> None:
             r.ok(st["label"] == "Закрыть меню разделов", f"{w}px: aria-label={st['label']}")
             r.ok(st["navVisibility"] == "visible", f"{w}px: панель visibility={st['navVisibility']}")
             r.ok(approx(st["navRight"], st["cw"], 1), f"{w}px: панель не прижата к правому краю ({st['navRight']})")
-            expected_w = min(0.84 * w, 320)
-            r.ok(approx(st["navWidth"], expected_w, 2), f"{w}px: ширина панели {st['navWidth']:.1f}, ожидалось {expected_w:.1f}")
+            r.ok(175 <= st["navWidth"] <= 225, f"{w}px: ширина панели {st['navWidth']:.1f}px не компактная (ожидалось 175–225)")
+            fit = p.eval(r"""(() => {
+              const nav = document.getElementById('klpx-main-nav');
+              const bd = document.querySelector('.klpx-nav-backdrop');
+              const title = nav.querySelector('.klpx-nav-title');
+              const links = Array.from(nav.querySelectorAll('.klpx-nav-link'));
+              const range = document.createRange();
+              let maxTextRight = 0, longestLabel = '';
+              for (const a of links) {
+                range.selectNodeContents(a);
+                const tr = range.getBoundingClientRect().right;
+                if (tr > maxTextRight) { maxTextRight = tr; longestLabel = a.textContent.replace(/\s+/g, ' ').trim(); }
+              }
+              const cs = getComputedStyle(links[0]);
+              const probe = document.createElement('span');
+              probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${cs.font};`;
+              probe.textContent = '0';
+              document.body.appendChild(probe);
+              const chW = probe.getBoundingClientRect().width;
+              document.body.removeChild(probe);
+              const parseAlpha = (c) => {
+                const m = c.match(/rgba?\(([^)]+)\)/);
+                if (!m) return 1;
+                const parts = m[1].split(',').map(x => parseFloat(x.trim()));
+                return parts.length >= 4 ? parts[3] : 1;
+              };
+              return {
+                rightGap: nav.getBoundingClientRect().right - maxTextRight,
+                chW, longestLabel,
+                titleFits: title.scrollWidth <= title.clientWidth + 1,
+                navBg: getComputedStyle(nav).backgroundColor,
+                navAlpha: parseAlpha(getComputedStyle(nav).backgroundColor),
+                bdAlpha: parseAlpha(getComputedStyle(bd).backgroundColor),
+              };
+            })()""")
+            r.ok(fit["longestLabel"] == "Мебельная заготовка", f"{w}px: самый длинный пункт «{fit['longestLabel']}»")
+            r.ok(approx(fit["rightGap"], fit["chW"], 2.0),
+                 f"{w}px: отступ справа от «{fit['longestLabel']}» = {fit['rightGap']:.1f}px, ожидался ~1ch ({fit['chW']:.1f}px)")
+            r.ok(fit["titleFits"], f"{w}px: заголовок «РАЗДЕЛЫ САЙТА» обрезан")
+            r.ok(0.75 < fit["navAlpha"] < 0.95, f"{w}px: панель меню должна быть слегка прозрачной ({fit['navBg']}, alpha={fit['navAlpha']})")
+            r.ok(0.40 <= fit["bdAlpha"] <= 0.70, f"{w}px: прозрачность подложки {fit['bdAlpha']} вне диапазона 0.40–0.70")
             r.ok(approx(st["navTop"], 0, 0.5) and approx(st["navHeight"], st["ih"], 1), f"{w}px: панель не на всю высоту")
             r.ok(st["backdropOpacity"] == 1 and st["backdropVisibility"] == "visible", f"{w}px: нет затемнения")
             r.ok(st["htmlOverflow"] == "hidden", f"{w}px: прокрутка страницы под меню не заблокирована")
@@ -1102,6 +1158,95 @@ def t_drawer_resize(r: Runner) -> None:
         p.close()
 
 
+@test("drawer: средний горизонтальный свайп вправо закрывает меню")
+def t_drawer_swipe_right_close(r: Runner) -> None:
+    for theme, reduced in (("light", False), ("dark", False), ("light", True)):
+        p = r.page(390, 844, dsf=2, theme=theme, reduced_motion=reduced)
+        try:
+            p.goto(r.url("tara-pallety.html"))
+            st = open_menu(r, p, how="tap")
+            x0 = st["navLeft"] + 24
+            y0 = 360
+            # Проверяем живой сдвиг панели за пальцем во время горизонтального ведения
+            if not reduced:
+                pt = lambda xx, yy: [{"x": xx, "y": yy, "radiusX": 4, "radiusY": 4, "force": 1, "id": 1}]  # noqa: E731
+                p.call("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": pt(x0, y0)})
+                for dx in (20, 40, 56):
+                    p.sleep(0.02)
+                    p.call("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": pt(x0 + dx, y0 + 2)})
+                drag_tx = p.eval("document.getElementById('klpx-main-nav').style.transform")
+                r.ok("translateX(" in (drag_tx or ""), f"{theme}: панель не сдвигается за пальцем ({drag_tx!r})")
+                p.sleep(0.02)
+                p.call("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": pt(x0 + 96, y0 + 4)})
+                p.call("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            else:
+                p.swipe_xy(x0, y0, x0 + 96, y0 + 4, steps=10, duration_ms=180)
+            st_closed = assert_closed(r, p, f"свайп вправо ({theme}, reduced={reduced})")
+            r.ok(p.eval("document.getElementById('klpx-main-nav').style.transform") == "",
+                 f"{theme}: после закрытия остался inline transform")
+            r.ok(not st_closed["open"], f"{theme}: меню не закрылось свайпом")
+            p.assert_no_errors()
+        finally:
+            p.close()
+
+
+@test("drawer: короткие, левые, вертикальные, J-образные и косые свайпы НЕ закрывают меню")
+def t_drawer_swipe_rejections(r: Runner) -> None:
+    p = r.page(390, 844, dsf=2)
+    try:
+        p.goto(r.url("tara-pallety.html"))
+        st = open_menu(r, p, how="tap")
+        x0 = st["navLeft"] + 28
+        y0 = 360
+        cases = [
+            ("короткий свайп вправо 38 px", [(x0 + 38 * i / 8, y0 + 2 * i / 8) for i in range(9)], 160),
+            ("косой свайп вправо ~35°", [(x0 + 100 * i / 12, y0 + 70 * i / 12) for i in range(13)], 200),
+            ("превышение вертикального коридора", [(x0 + 115 * i / 12, y0 - 52 * i / 12) for i in range(13)], 200),
+            ("J-образный жест (вниз 28 px, затем вправо 110 px)",
+             [(x0, y0 + 28 * i / 4) for i in range(5)] + [(x0 + 110 * i / 10, y0 + 28) for i in range(1, 11)], 240),
+            ("свайп влево", [(st["cw"] - 24 - 95 * i / 10, y0) for i in range(11)], 190),
+            ("косой свайп по затемнённой подложке", [(40 + 110 * i / 12, 400 + 85 * i / 12) for i in range(13)], 220),
+        ]
+        for label, pts, dur in cases:
+            p.swipe_path(pts, duration_ms=dur)
+            p.sleep(0.38)
+            now = p.eval(NAV_STATE_JS)
+            r.ok(now["open"], f"{label}: случайно закрыл меню!")
+            r.ok(approx(now["navRight"], now["cw"], 1), f"{label}: панель не вернулась к правому краю ({now['navRight']:.1f})")
+            r.ok(p.eval("document.getElementById('klpx-main-nav').style.transform") == "",
+                 f"{label}: остался inline transform")
+        # Контроль: после всех отклонённых жестов чистый горизонтальный свайп всё равно закрывает меню
+        p.swipe_xy(x0, y0, x0 + 96, y0 + 3, steps=10, duration_ms=180)
+        assert_closed(r, p, "контрольный свайп вправо после отклонённых")
+        p.assert_no_errors()
+    finally:
+        p.close()
+
+
+@test("drawer: панель бургер-меню слегка прозрачна, на десктопе строка меню непрозрачна")
+def t_drawer_transparency(r: Runner) -> None:
+    p = r.page(390, 844)
+    try:
+        p.goto(r.url("index.html"))
+        open_menu(r, p)
+        mob = p.eval("""(() => {
+          const nav = getComputedStyle(document.getElementById('klpx-main-nav'));
+          const bd = getComputedStyle(document.querySelector('.klpx-nav-backdrop'));
+          return {bg: nav.backgroundColor, blur: nav.backdropFilter || nav.webkitBackdropFilter, bdBg: bd.backgroundColor};
+        })()""")
+        r.ok("rgba(" in mob["bg"] and "0.88)" in mob["bg"], f"мобильная панель не полупрозрачна: {mob['bg']}")
+        r.ok("blur(" in (mob["blur"] or ""), f"у мобильной панели нет мягкого размытия: {mob['blur']}")
+        r.ok("rgba(" in mob["bdBg"] and "0.52)" in mob["bdBg"], f"подложка не облегчена: {mob['bdBg']}")
+        p.mobile = False
+        p.set_viewport(1280, 800)
+        p.sleep(0.15)
+        desk_bg = p.style("#klpx-main-nav", "background-color")
+        r.ok(desk_bg.startswith("rgb("), f"на десктопе строка меню стала прозрачной: {desk_bg}")
+        p.assert_no_errors()
+    finally:
+        p.close()
+
+
 @test("drawer: одна и та же разметка меню на десктопе (SEO), без дублей ссылок")
 def t_nav_single_source(r: Runner) -> None:
     p = r.page(1920, 1080, mobile=False)
@@ -1211,20 +1356,21 @@ def t_glow_reduced(r: Runner) -> None:
 # ==============================================================================
 # Тесты: кнопка «Наверх»
 # ==============================================================================
-def to_top_scenario(r: Runner, p: Page, label: str, margin: float, shot: str | None = None) -> None:
+def to_top_scenario(r: Runner, p: Page, label: str, margin_right: float, margin_bottom: float,
+                   min_diam: float = 44, shot: str | None = None) -> None:
     st = p.eval(TOTOP_STATE_JS)
-    r.ok(st["maxScroll"] > 1200, f"{label}: страница слишком короткая для проверки ({st['maxScroll']})")
+    r.ok(st["maxScroll"] > 800, f"{label}: страница слишком короткая для проверки ({st['maxScroll']})")
     r.ok(st["position"] == "fixed", f"{label}: кнопка не fixed")
     r.ok(not st["visibleClass"] and st["opacity"] == 0 and st["visibility"] == "hidden" and st["pointer"] == "none",
          f"{label}: кнопка видна в начале страницы: {st}")
     r.ok(st["ariaHidden"] == "true" and st["tabIndex"] == -1, f"{label}: скрытая кнопка доступна с клавиатуры/диктору")
     r.ok(not st["hitIsButton"], f"{label}: невидимая кнопка перехватывает нажатия")
-    threshold = max(400, round(st["ih"] * 0.6))
-    p.scroll_to(threshold - 50)
+    threshold = max(160, round(st["ih"] * 0.2))
+    p.scroll_to(threshold - 40)
     p.sleep(0.4)
     r.ok(not p.eval(TOTOP_STATE_JS)["visibleClass"], f"{label}: кнопка появилась раньше порога {threshold}px")
     # Появление — плавное: сразу после прокрутки идёт CSS-переход opacity/transform
-    p.scroll_to(threshold + 600)
+    p.scroll_to(threshold + 500)
     trans = p.eval(r"""(() => { const b = document.querySelector('.js-to-top');
       return document.getAnimations().filter(a => a.effect && a.effect.target === b && a.transitionProperty)
         .map(a => a.transitionProperty); })()""")
@@ -1237,10 +1383,10 @@ def to_top_scenario(r: Runner, p: Page, label: str, margin: float, shot: str | N
          f"{label}: кнопка не появилась после прокрутки: {st}")
     r.ok(st["ariaHidden"] is None and st["tabIndex"] == 0, f"{label}: видимая кнопка недоступна с клавиатуры")
     r.ok(st["hitIsButton"], f"{label}: кнопку перекрывает другой элемент")
-    r.ok(approx(st["width"], st["height"], 0.5) and st["width"] >= 44, f"{label}: размер {st['width']}×{st['height']}")
+    r.ok(approx(st["width"], st["height"], 0.5) and st["width"] >= min_diam - 0.5, f"{label}: размер {st['width']}×{st['height']} (мин. {min_diam})")
     r.ok(st["radius"] == "50%" or float(st["radius"].rstrip("px") or 0) >= st["width"] / 2 - 0.5, f"{label}: кнопка не круглая ({st['radius']})")
-    r.ok(approx(st["cw"] - st["right"], margin, 1.5), f"{label}: отступ справа {st['cw'] - st['right']:.1f}, нужно {margin}")
-    r.ok(approx(st["ih"] - st["bottom"], margin, 1.5), f"{label}: отступ снизу {st['ih'] - st['bottom']:.1f}, нужно {margin}")
+    r.ok(approx(st["cw"] - st["right"], margin_right, 1.5), f"{label}: отступ справа {st['cw'] - st['right']:.1f}, нужно {margin_right}")
+    r.ok(approx(st["ih"] - st["bottom"], margin_bottom, 1.5), f"{label}: отступ снизу {st['ih'] - st['bottom']:.1f}, нужно {margin_bottom}")
     r.ok(int(st["zIndex"]) < 900, f"{label}: z-index {st['zIndex']} выше cookie-баннера/модального окна")
     if shot:
         r.shot(p, shot)
@@ -1262,56 +1408,110 @@ def to_top_scenario(r: Runner, p: Page, label: str, margin: float, shot: str | N
     r.ok(p.eval("document.activeElement !== document.querySelector('.js-to-top')"), f"{label}: фокус остался на скрытой кнопке")
 
 
-@test("to-top: телефон, светлая тема — плавно появляется, справа внизу, плавно наверх")
+@test("to-top: телефон, светлая тема — полупрозрачная, 56 px, под большой палец")
 def t_totop_mobile_light(r: Runner) -> None:
     p = r.page(390, 844, dsf=2)
     try:
         p.goto(r.url("tara-pallety.html"))
-        to_top_scenario(r, p, "390 светлая", 12, shot=None)
+        to_top_scenario(r, p, "390 светлая", 20, 52, min_diam=56)
         p.scroll_to(2600)
         p.sleep(0.45)
         st = p.eval(TOTOP_STATE_JS)
-        r.ok(st["bg"] == "rgb(250, 247, 240)" and st["color"] == "rgb(26, 58, 42)", f"цвета светлой темы {st['bg']} / {st['color']}")
+        r.ok(approx(st["width"], 56, 0.6), f"диаметр на телефоне {st['width']}px, ожидался 56 px")
+        r.ok(st["bg"] == "rgba(250, 247, 240, 0.66)" and st["color"] == "rgb(26, 58, 42)", f"цвета светлой темы {st['bg']} / {st['color']}")
         r.shot(p, "mobile-390-to-top-light")
         p.assert_no_errors()
     finally:
         p.close()
 
 
-@test("to-top: телефон, тёмная тема — гармоничные цвета, наведение")
+@test("to-top: телефон, тёмная тема — полупрозрачная, 56 px, под большой палец")
 def t_totop_mobile_dark(r: Runner) -> None:
     p = r.page(390, 844, dsf=2, theme="dark")
     try:
         p.goto(r.url("doska-brus.html"))
-        to_top_scenario(r, p, "390 тёмная", 12)
+        to_top_scenario(r, p, "390 тёмная", 20, 52, min_diam=56)
         p.scroll_to(2000)
         p.sleep(0.45)
         st = p.eval(TOTOP_STATE_JS)
-        r.ok(st["bg"] == "rgb(31, 45, 38)" and st["color"] == "rgb(227, 185, 105)", f"цвета тёмной темы {st['bg']} / {st['color']}")
+        r.ok(approx(st["width"], 56, 0.6), f"диаметр на телефоне {st['width']}px, ожидался 56 px")
+        r.ok(st["bg"] == "rgba(23, 36, 30, 0.66)" and st["color"] == "rgb(227, 185, 105)", f"цвета тёмной темы {st['bg']} / {st['color']}")
         r.shot(p, "mobile-390-to-top-dark")
         p.assert_no_errors()
     finally:
         p.close()
 
 
-@test("to-top: десктоп 1920×1080 и 2560×1440 — положение, размер в rem, наведение")
+@test("to-top: мобильная эргономика (56 px, 20 px справа, 52 px снизу, полупрозрачность)")
+def t_totop_mobile_ergonomics(r: Runner) -> None:
+    p = r.page(320, 800)
+    try:
+        for w in (320, 360, 390, 412, 680):
+            p.set_viewport(w, 800)
+            p.goto(r.url("tara-pallety.html"), settle=0)
+            p.scroll_to(1200)
+            p.sleep(0.4)
+            st = p.eval(TOTOP_STATE_JS)
+            r.ok(approx(st["width"], 56, 0.6) and approx(st["height"], 56, 0.6), f"{w}px: размер {st['width']}×{st['height']}")
+            r.ok(approx(st["cw"] - st["right"], 20, 1.5), f"{w}px: отступ справа {st['cw'] - st['right']:.1f}, нужно 20")
+            r.ok(approx(st["ih"] - st["bottom"], 52, 1.5), f"{w}px: отступ снизу {st['ih'] - st['bottom']:.1f}, нужно 52")
+            r.ok(st["bg"] == "rgba(250, 247, 240, 0.66)", f"{w}px: фон {st['bg']} не полупрозрачный")
+            r.ok(st["right"] <= st["cw"] and st["bottom"] <= st["ih"], f"{w}px: кнопка выходит за экран")
+        p.assert_no_errors()
+    finally:
+        p.close()
+
+
+@test("to-top: десктоп 1920×1080 и 2560×1440 — крупная, полупрозрачная, наведение")
 def t_totop_desktop(r: Runner) -> None:
     for (w, h), theme in (((1920, 1080), "light"), ((2560, 1440), "dark"), ((1280, 800), "light")):
         p = r.page(w, h, mobile=False, theme=theme)
         try:
             p.goto(r.url("index.html"))
             rem = p.eval("parseFloat(getComputedStyle(document.documentElement).fontSize)")
-            to_top_scenario(r, p, f"{w}×{h} {theme}", rem, shot=f"desktop-{w}-to-top-{theme}" if w == 1920 else None)
+            expected_d = max(54, 3.75 * rem)
+            to_top_scenario(r, p, f"{w}×{h} {theme}", 1.875 * rem, 2 * rem, min_diam=54,
+                            shot=f"desktop-{w}-to-top-{theme}" if w == 1920 else None)
             p.scroll_to(3000)
             p.sleep(0.45)
             st = p.eval(TOTOP_STATE_JS)
-            r.ok(approx(st["width"], max(44, 3 * rem), 0.6), f"{w}px: диаметр {st['width']}, ожидался 3rem={3 * rem}")
+            r.ok(approx(st["width"], expected_d, 0.8), f"{w}px: диаметр {st['width']}, ожидался {expected_d:.1f}")
+            expected_idle = "rgba(250, 247, 240, 0.7)" if theme == "light" else "rgba(23, 36, 30, 0.7)"
+            r.ok(st["bg"] == expected_idle, f"{w}px {theme}: полупрозрачный фон {st['bg']}, ожидался {expected_idle}")
             x, y = p.center(".js-to-top")
             p.hover(x, y)
             p.sleep(0.25)
             hov = p.eval(TOTOP_STATE_JS)
             expected_bg = "rgb(26, 58, 42)" if theme == "light" else "rgb(31, 67, 50)"
             r.ok(hov["bg"] == expected_bg, f"{w}px {theme}: цвет при наведении {hov['bg']}, ожидался {expected_bg}")
+            p.assert_no_errors()
+        finally:
+            p.close()
+
+
+@test("to-top: десктоп — гармоничный размер и появление на каждом разделе сайта")
+def t_totop_desktop_all_pages(r: Runner) -> None:
+    for w, h in ((1366, 768), (1920, 1080)):
+        p = r.page(w, h, mobile=False)
+        try:
+            for page in PAGES:
+                p.goto(r.url(page), settle=0)
+                r.ok(p.eval("document.querySelectorAll('.js-to-top').length") == 1, f"{w}x{h} {page}: кнопок «Наверх» не одна")
+                max_scroll = p.eval("document.documentElement.scrollHeight - innerHeight")
+                if max_scroll > 80:
+                    p.scroll_to(max_scroll)
+                    p.sleep(0.4)
+                    st = p.eval(TOTOP_STATE_JS)
+                    r.ok(st["visibleClass"] and st["opacity"] == 1, f"{w}x{h} {page}: кнопка не появилась внизу (maxScroll={max_scroll})")
+                    r.ok(st["width"] >= 53.5 and approx(st["width"], st["height"], 0.6),
+                         f"{w}x{h} {page}: слишком мелкий диаметр {st['width']}px")
+                    p.scroll_to(0)
+                    p.sleep(0.4)
+                    r.ok(p.eval(TOTOP_STATE_JS)["opacity"] == 0, f"{w}x{h} {page}: кнопка не исчезла наверху")
+                else:
+                    p.scroll_to(max_scroll)
+                    p.sleep(0.2)
+                    r.ok(p.eval(TOTOP_STATE_JS)["opacity"] == 0, f"{w}x{h} {page}: кнопка не должна появляться без скролла")
             p.assert_no_errors()
         finally:
             p.close()
@@ -1388,10 +1588,10 @@ def t_totop_all_pages(r: Runner) -> None:
             p.goto(r.url(page), settle=0)
             r.ok(p.eval("document.querySelectorAll('.js-to-top').length") == 1, f"{page}: кнопок «Наверх» не одна")
             max_scroll = p.eval("document.documentElement.scrollHeight - innerHeight")
-            if max_scroll > 520:
+            if max_scroll > 80:
                 p.scroll_to(max_scroll)
                 p.sleep(0.4)
-                r.ok(p.eval(TOTOP_STATE_JS)["opacity"] == 1, f"{page}: кнопка не появилась внизу страницы")
+                r.ok(p.eval(TOTOP_STATE_JS)["opacity"] == 1, f"{page}: кнопка не появилась внизу страницы (maxScroll={max_scroll})")
                 p.scroll_to(0)
                 p.sleep(0.4)
                 r.ok(p.eval(TOTOP_STATE_JS)["opacity"] == 0, f"{page}: кнопка не исчезла наверху")

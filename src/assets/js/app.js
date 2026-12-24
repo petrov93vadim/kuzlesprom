@@ -805,8 +805,26 @@
     var nav = document.getElementById("klpx-main-nav");
     var burger = document.querySelector(".js-nav-toggle");
     if (!nav || !burger) return;
+    var layer = document.querySelector(".klpx-nav-layer") || nav;
     var root = document.documentElement;
     var mq = window.matchMedia ? window.matchMedia(MOBILE_NAV_QUERY) : null;
+    var suppressClickUntil = 0;
+
+    /* Параметры среднего свайпа вправо (отсекаем случайные, короткие, вертикальные и косые касания) */
+    var LOCK_DIST = 14;
+    var MAX_SLOPE = 0.42;    /* |dy| <= 0.42 * dx -> угол <= 22.8° от горизонтали */
+    var TRACK_SLOPE = 0.45;
+    var MAX_ABS_DY = 44;
+
+    var tracking = false;
+    var startX = 0;
+    var startY = 0;
+    var lastX = 0;
+    var lastY = 0;
+    var startTime = 0;
+    var maxMove = 0;
+    var locked = null;
+    var aborted = false;
 
     function isOpen() { return root.classList.contains("is-nav-open"); }
     function isMobile() { return mq ? mq.matches : false; }
@@ -814,8 +832,17 @@
       if (!el || !el.focus) return;
       try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
     }
+    function resetDrag() {
+      nav.style.transition = "";
+      nav.style.transform = "";
+    }
+    function minSwipeDist(navW) {
+      return Math.min(88, Math.max(60, Math.round(navW * 0.34)));
+    }
 
     function setOpen(open, restoreFocus) {
+      resetDrag();
+      tracking = false;
       open = !!open && isMobile();
       if (open === isOpen()) return;
       root.classList.toggle("is-nav-open", open);
@@ -835,9 +862,104 @@
       if (!isOpen()) return;
       var t = e.target;
       if (!t || !t.closest) return;
+      if (Date.now() < suppressClickUntil && !t.closest(".klpx-nav-close") && !(nav.contains(t) && t.closest("a[href]"))) {
+        return;
+      }
       if (t.closest(".js-nav-close")) { setOpen(false); return; }
       if (!nav.contains(t) && !burger.contains(t)) setOpen(false);
     });
+
+    /* Средний горизонтальный свайп вправо закрывает панель; косые, короткие и J-образные жесты игнорируются */
+    layer.addEventListener("touchstart", function (e) {
+      if (!isOpen() || !isMobile()) { tracking = false; return; }
+      if (!e.touches || e.touches.length !== 1) {
+        tracking = false;
+        aborted = true;
+        resetDrag();
+        return;
+      }
+      var touch = e.touches[0];
+      startX = touch.clientX;
+      startY = touch.clientY;
+      lastX = startX;
+      lastY = startY;
+      startTime = Date.now();
+      maxMove = 0;
+      locked = null;
+      aborted = false;
+      tracking = true;
+    }, { passive: true });
+
+    layer.addEventListener("touchmove", function (e) {
+      if (!tracking || !isOpen()) return;
+      if (!e.touches || e.touches.length !== 1) {
+        aborted = true;
+        resetDrag();
+        return;
+      }
+      var touch = e.touches[0];
+      var dx = touch.clientX - startX;
+      var dy = touch.clientY - startY;
+      var absDy = Math.abs(dy);
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist > maxMove) maxMove = dist;
+      lastX = touch.clientX;
+      lastY = touch.clientY;
+      if (aborted) return;
+
+      if (!locked) {
+        if (dist < LOCK_DIST) return;
+        if (dx > 0 && absDy <= dx * MAX_SLOPE) {
+          locked = "x";
+        } else {
+          locked = "y";
+          aborted = true;
+          resetDrag();
+          return;
+        }
+      }
+
+      if (locked === "x") {
+        if (dx <= 0 || absDy > dx * TRACK_SLOPE || absDy > MAX_ABS_DY) {
+          aborted = true;
+          resetDrag();
+          return;
+        }
+        if (e.cancelable) e.preventDefault();
+        nav.style.transition = "none";
+        nav.style.transform = "translateX(" + Math.max(0, dx - LOCK_DIST).toFixed(1) + "px)";
+      }
+    }, { passive: false });
+
+    function finishTouch(e, cancelled) {
+      if (!tracking) return;
+      tracking = false;
+      var hadMove = maxMove > LOCK_DIST;
+      if (hadMove) suppressClickUntil = Date.now() + 320;
+      resetDrag();
+      if (cancelled || !isOpen() || aborted || locked !== "x") return;
+
+      var touch = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0] : null;
+      var endX = touch ? touch.clientX : lastX;
+      var endY = touch ? touch.clientY : lastY;
+      var dx = endX - startX;
+      var absDy = Math.abs(endY - startY);
+      var dt = Math.max(1, Date.now() - startTime);
+      var navW = nav.getBoundingClientRect().width || 192;
+      var minDist = minSwipeDist(navW);
+
+      if (
+        dx >= minDist &&
+        absDy <= dx * MAX_SLOPE &&
+        absDy <= MAX_ABS_DY &&
+        ((dt >= 35 && dt <= 700 && (dx / dt) >= 0.14) || dx >= Math.round(navW * 0.52))
+      ) {
+        setOpen(false, false);
+      }
+    }
+
+    layer.addEventListener("touchend", function (e) { finishTouch(e, false); }, { passive: true });
+    layer.addEventListener("touchcancel", function (e) { finishTouch(e, true); }, { passive: true });
 
     /* Переход по ссылке меню закрывает панель (важно для якорей и возврата «Назад») */
     nav.addEventListener("click", function (e) {
@@ -873,7 +995,14 @@
 
   /* ---------- Круглая кнопка «Наверх»: плавно появляется после прокрутки ---------- */
   function scrollTopThreshold() {
-    return Math.max(400, Math.round((window.innerHeight || 800) * 0.6));
+    var ih = window.innerHeight || 800;
+    var doc = document.documentElement;
+    var maxScroll = Math.max(0, (doc ? doc.scrollHeight : 0) - ih);
+    var base = Math.max(160, Math.round(ih * 0.2));
+    if (maxScroll > 80 && maxScroll <= base + 40) {
+      return Math.max(60, Math.round(maxScroll * 0.35));
+    }
+    return base;
   }
 
   function initScrollTop() {
@@ -907,6 +1036,7 @@
     window.addEventListener("scroll", requestUpdate, { passive: true });
     window.addEventListener("resize", requestUpdate);
     window.addEventListener("pageshow", requestUpdate);
+    document.addEventListener("klpx:change", requestUpdate);
     btn.addEventListener("click", function () {
       var reduce = false;
       try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
