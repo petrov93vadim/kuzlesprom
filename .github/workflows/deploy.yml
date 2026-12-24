@@ -39,6 +39,9 @@ jobs:
           test -f dist/404.html
           test -f dist/.nojekyll
 
+      - name: Browser UI tests (mobile menu, scroll-to-top, layout overflow)
+        run: python -B tools/browser_ui_test.py --require-browser
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 

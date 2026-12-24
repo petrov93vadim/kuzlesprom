@@ -118,6 +118,18 @@ def run_http_check() -> int:
                     errors.append(f"[DOM] {prefix}/{page}: отсутствует .js-theme-toggle")
                 if page == "calculator.html" and "calc-export-json-btn" in body:
                     errors.append(f"[DOM] {prefix}/{page}: найдена удалённая кнопка calc-export-json-btn")
+                for marker, label in (
+                    ("js-nav-toggle", "кнопка-бургер .js-nav-toggle"),
+                    ('id="klpx-main-nav"', "меню #klpx-main-nav"),
+                    ("klpx-nav-backdrop js-nav-close", "затемнение вне меню"),
+                    ("klpx-nav-close js-nav-close", "крестик меню"),
+                    ("js-to-top", "кнопка «Наверх» .js-to-top"),
+                ):
+                    if marker not in body:
+                        errors.append(f"[DOM] {prefix}/{page}: отсутствует {label}")
+                strip = body[body.find('class="klpx-topstrip"'):body.find('<header class="klpx-header"')].replace("\u00a0", " ")
+                if "Ясная Поляна" in strip or "Дворики" in strip:
+                    errors.append(f"[DOM] {prefix}/{page}: в верхней полосе осталась строка «Кузнецк, Дворики, Ясная Поляна»")
                 if page == "404.html" and 'href="tel:+78415742340"' not in body:
                     errors.append(f"[DOM] {prefix}/{page}: отсутствует кнопка звонка tel:+78415742340")
                 if "•" in body or "·" in body:

@@ -798,6 +798,128 @@
     }
   }
 
+  /* ---------- Мобильное меню «три бревна»: выезжающая панель, закрытие по клику вне неё ---------- */
+  var MOBILE_NAV_QUERY = "(max-width: 680px)";
+
+  function initMobileNav() {
+    var nav = document.getElementById("klpx-main-nav");
+    var burger = document.querySelector(".js-nav-toggle");
+    if (!nav || !burger) return;
+    var root = document.documentElement;
+    var mq = window.matchMedia ? window.matchMedia(MOBILE_NAV_QUERY) : null;
+
+    function isOpen() { return root.classList.contains("is-nav-open"); }
+    function isMobile() { return mq ? mq.matches : false; }
+    function focusSilently(el) {
+      if (!el || !el.focus) return;
+      try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+    }
+
+    function setOpen(open, restoreFocus) {
+      open = !!open && isMobile();
+      if (open === isOpen()) return;
+      root.classList.toggle("is-nav-open", open);
+      burger.setAttribute("aria-expanded", open ? "true" : "false");
+      burger.setAttribute("aria-label", open ? "Закрыть меню разделов" : "Открыть меню разделов");
+      if (open) {
+        focusSilently(nav.querySelector(".klpx-nav-link.is-active") || nav.querySelector(".klpx-nav-link"));
+      } else if (restoreFocus !== false && nav.contains(document.activeElement)) {
+        focusSilently(burger);
+      }
+    }
+
+    burger.addEventListener("click", function () { setOpen(!isOpen()); });
+
+    /* Клик по подложке, по крестику или в любом месте вне панели и бургера закрывает меню */
+    document.addEventListener("click", function (e) {
+      if (!isOpen()) return;
+      var t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest(".js-nav-close")) { setOpen(false); return; }
+      if (!nav.contains(t) && !burger.contains(t)) setOpen(false);
+    });
+
+    /* Переход по ссылке меню закрывает панель (важно для якорей и возврата «Назад») */
+    nav.addEventListener("click", function (e) {
+      if (e.target && e.target.closest && e.target.closest("a[href]")) setOpen(false, false);
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (!isOpen()) return;
+      if (e.key === "Escape" || e.key === "Esc") { e.preventDefault(); setOpen(false); return; }
+      /* Фокус не уходит за пределы открытой панели */
+      if (e.key === "Tab") {
+        var items = nav.querySelectorAll("a[href], button:not([disabled])");
+        if (!items.length) return;
+        var first = items[0];
+        var last = items[items.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !nav.contains(document.activeElement))) {
+          e.preventDefault(); focusSilently(last);
+        } else if (!e.shiftKey && (document.activeElement === last || !nav.contains(document.activeElement))) {
+          e.preventDefault(); focusSilently(first);
+        }
+      }
+    });
+
+    var onMq = function () { if (!isMobile() && isOpen()) setOpen(false, false); };
+    if (mq) {
+      if (mq.addEventListener) mq.addEventListener("change", onMq);
+      else if (mq.addListener) mq.addListener(onMq);
+    }
+    window.addEventListener("resize", onMq);
+    /* Возврат кнопкой «Назад» из кэша страницы — меню всегда закрыто */
+    window.addEventListener("pageshow", function () { setOpen(false, false); });
+  }
+
+  /* ---------- Круглая кнопка «Наверх»: плавно появляется после прокрутки ---------- */
+  function scrollTopThreshold() {
+    return Math.max(400, Math.round((window.innerHeight || 800) * 0.6));
+  }
+
+  function initScrollTop() {
+    var btn = document.querySelector(".js-to-top");
+    if (!btn) return;
+    var ticking = false;
+    var shown = null;
+
+    function currentScroll() {
+      return window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    }
+    function update() {
+      ticking = false;
+      var show = currentScroll() > scrollTopThreshold();
+      if (show === shown) return;
+      shown = show;
+      btn.classList.toggle("is-visible", show);
+      btn.tabIndex = show ? 0 : -1;
+      if (show) btn.removeAttribute("aria-hidden");
+      else {
+        btn.setAttribute("aria-hidden", "true");
+        if (document.activeElement === btn) btn.blur();
+      }
+    }
+    function requestUpdate() {
+      if (ticking) return;
+      ticking = true;
+      (window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); })(update);
+    }
+
+    window.addEventListener("scroll", requestUpdate, { passive: true });
+    window.addEventListener("resize", requestUpdate);
+    window.addEventListener("pageshow", requestUpdate);
+    btn.addEventListener("click", function () {
+      var reduce = false;
+      try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+      try {
+        window.scrollTo({ top: 0, left: 0, behavior: reduce ? "instant" : "smooth" });
+      } catch (e2) {
+        window.scrollTo(0, 0);
+      }
+      btn.blur();
+    });
+    update();
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     applyTheme(getTheme());
     initSystemThemeListener();
@@ -806,6 +928,8 @@
     initCookieBanner();
     initRfqForms();
     initGlobalEvents();
+    initMobileNav();
+    initScrollTop();
     registerServiceWorker();
   });
 

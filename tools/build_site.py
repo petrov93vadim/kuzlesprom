@@ -380,7 +380,6 @@ def render_page(filename: str, page_id: str, title: str, description: str,
     <div class="container klpx-topstrip-inner">
       <div class="klpx-topstrip-meta">
         <span>Пензенская область, Кузнецкий район</span>
-        <span>Кузнецк, Дворики, Ясная Поляна</span>
         {hours}
       </div>
       <div class="klpx-topstrip-meta">
@@ -407,6 +406,9 @@ def render_page(filename: str, page_id: str, title: str, description: str,
           <span class="klpx-brand-sub">ПЕНЗЕНСКАЯ ОБЛ., ТРАССА М-5 «УРАЛ»</span>
         </span>
       </a>
+      <button type="button" class="klpx-burger js-nav-toggle" aria-controls="klpx-main-nav" aria-expanded="false" aria-label="Открыть меню разделов">
+        {SVG.burger_logs_svg()}
+      </button>
       <div class="header-phone">
         <a class="header-phone-number" href="tel:{e(c['phone_tel'])}">{e(c['phone'])}</a>
         <span class="header-phone-caption">Отдел продаж: {e(c['phone_contact'])}</span>
@@ -424,9 +426,16 @@ def render_page(filename: str, page_id: str, title: str, description: str,
     </div>
   </header>
 
-  <nav class="klpx-nav" aria-label="Основное меню">
-    <div class="container"><ul class="klpx-nav-list">{nav}</ul></div>
-  </nav>
+  <div class="klpx-nav-layer">
+    <div class="klpx-nav-backdrop js-nav-close" aria-hidden="true"></div>
+    <nav id="klpx-main-nav" class="klpx-nav" aria-label="Основное меню">
+      <div class="klpx-nav-head">
+        <span class="klpx-nav-title">Разделы сайта</span>
+        <button type="button" class="klpx-nav-close js-nav-close" aria-label="Закрыть меню">{SVG.close_icon_svg()}</button>
+      </div>
+      <div class="container"><ul class="klpx-nav-list">{nav}</ul></div>
+    </nav>
+  </div>
 
   <div class="container breadcrumbs"><ol>{"".join(bc_items)}</ol></div>
 
@@ -511,6 +520,8 @@ def render_page(filename: str, page_id: str, title: str, description: str,
       </div>
     </div>
   </div>
+
+  <button type="button" class="klpx-to-top js-to-top" aria-label="Наверх страницы" title="Наверх" tabindex="-1" aria-hidden="true">{SVG.chevron_up_svg()}</button>
 </body>
 </html>
 """
@@ -755,8 +766,8 @@ def build_tara() -> str:
       <label>
         <span>Тип поддона</span>
         <select id="pallet-std-select" class="input">
-          <option value="eur">EUR, 800×1200 мм (≈0,044 м³ древесины)</option>
-          <option value="fin">FIN, 1000×1200 мм (≈0,056 м³ древесины)</option>
+          <option value="eur">EUR, 800×1200 мм, ≈0,044 м³</option>
+          <option value="fin">FIN, 1000×1200 мм, ≈0,056 м³</option>
         </select>
       </label>
       <label>

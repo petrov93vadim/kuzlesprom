@@ -395,6 +395,84 @@ def test_design_and_requirements() -> list[str]:
     if not (DIST / ".nojekyll").is_file():
         errors.append("[PAGES] отсутствует файл dist/.nojekyll для GitHub Pages")
 
+    errors += _check_mobile_menu_and_to_top(css)
+    return errors
+
+
+def _check_mobile_menu_and_to_top(css: str) -> list[str]:
+    """Мобильное меню «три бревна», кнопка «Наверх» и защита от выхода вёрстки за рамки."""
+    errors = []
+    js_path = DIST / "assets" / "js" / "app.js"
+    js = js_path.read_text(encoding="utf-8") if js_path.is_file() else ""
+
+    css_required = {
+        ".klpx-burger": "кнопка-бургер",
+        "@keyframes klpx-burger-glow": "медленное свечение бургера",
+        "@keyframes klpx-logs-glow": "свечение брёвен",
+        "animation: klpx-burger-glow 3.6s ease-in-out infinite": "медленный цикл свечения 3.6 с",
+        ".klpx-nav-layer": "слой выезжающей панели",
+        "html.is-nav-open .klpx-nav": "открытое состояние панели",
+        ".klpx-nav-backdrop": "затемнение вне панели",
+        ".klpx-to-top.is-visible": "видимое состояние кнопки «Наверх»",
+        ".cookie-banner:not([hidden]) ~ .klpx-to-top.is-visible": "кнопка «Наверх» не перекрывает cookie-баннер",
+        "prefers-reduced-motion: reduce": "уважение к prefers-reduced-motion",
+        "@media (max-width: 680px)": "мобильная точка 680 px",
+        "text-overflow: ellipsis": "многоточие для однострочных элементов",
+        "grid-template-columns: minmax(0, 1fr)": "колонки, не растягиваемые содержимым",
+    }
+    for needle, label in css_required.items():
+        if needle not in css:
+            errors.append(f"[MENU] site.css: нет «{needle}» ({label})")
+    # Таблицы: .sr-only внутри .table-wrap не должны расширять страницу на телефоне
+    m = re.search(r"\.table-wrap\s*\{([^}]*)\}", css)
+    if not m or "position: relative" not in m.group(1):
+        errors.append("[LAYOUT] site.css: .table-wrap без position: relative — скрытые подписи расширяют страницу")
+    # Мобильная панель не должна быть просто fixed + translate без обрезающего слоя
+    mobile = css[css.find("@media (max-width: 680px)"):]
+    layer = re.search(r"\.klpx-nav-layer\s*\{([^}]*)\}", mobile)
+    if not layer or "overflow: hidden" not in layer.group(1) or "position: fixed" not in layer.group(1):
+        errors.append("[MENU] site.css: слой .klpx-nav-layer на телефоне должен быть fixed + overflow: hidden")
+
+    for needle, label in {
+        "function initMobileNav()": "логика мобильного меню",
+        "function initScrollTop()": "логика кнопки «Наверх»",
+        'var MOBILE_NAV_QUERY = "(max-width: 680px)"': "та же точка 680 px, что в CSS",
+        "initMobileNav();": "вызов initMobileNav",
+        "initScrollTop();": "вызов initScrollTop",
+        '"Escape"': "закрытие меню по Esc",
+        "behavior: reduce ? \"instant\" : \"smooth\"": "плавная прокрутка наверх с учётом reduced-motion",
+    }.items():
+        if needle not in js:
+            errors.append(f"[MENU] app.js: нет «{needle}» ({label})")
+
+    for page in REQUIRED_PAGES:
+        if not (DIST / page).is_file():
+            continue
+        raw = (DIST / page).read_text(encoding="utf-8")
+        if raw.count('class="klpx-burger js-nav-toggle"') != 1:
+            errors.append(f"[MENU] {page}: должна быть ровно одна кнопка-бургер")
+        if 'aria-controls="klpx-main-nav"' not in raw or 'aria-expanded="false"' not in raw:
+            errors.append(f"[MENU] {page}: у бургера нет aria-controls/aria-expanded")
+        if raw.count('id="klpx-main-nav"') != 1 or raw.count("<nav") != 1:
+            errors.append(f"[MENU] {page}: меню должно быть одно (одна <nav id=\"klpx-main-nav\">)")
+        if raw.count('class="log-cut"') != 3:
+            errors.append(f"[MENU] {page}: в иконке бургера должно быть три бревна")
+        if 'cx="22" cy="12"' not in raw:
+            errors.append(f"[MENU] {page}: среднее бревно иконки должно быть сдвинуто (штабель)")
+        if 'class="klpx-nav-close js-nav-close"' not in raw or 'class="klpx-nav-backdrop js-nav-close"' not in raw:
+            errors.append(f"[MENU] {page}: нет крестика или затемнения для закрытия меню")
+        if raw.count('class="klpx-to-top js-to-top"') != 1:
+            errors.append(f"[TOTOP] {page}: должна быть ровно одна кнопка «Наверх»")
+        banner_pos = raw.find('id="klpx-cookie-banner"')
+        top_pos = raw.find('class="klpx-to-top js-to-top"')
+        if banner_pos == -1 or top_pos < banner_pos:
+            errors.append(f"[TOTOP] {page}: кнопка «Наверх» должна идти после cookie-баннера (CSS-селектор ~)")
+        strip = raw[raw.find('class="klpx-topstrip"'):raw.find('<header class="klpx-header"')]
+        if "Ясная Поляна" in norm(strip) or "Дворики" in norm(strip):
+            errors.append(f"[TOPSTRIP] {page}: в верхней полосе осталась строка «Кузнецк, Дворики, Ясная Поляна»")
+    tara = norm((DIST / "tara-pallety.html").read_text(encoding="utf-8"))
+    if "древесины)</option>" in tara:
+        errors.append("[LAYOUT] tara-pallety.html: подписи «Тип поддона» не сокращены")
     return errors
 
 

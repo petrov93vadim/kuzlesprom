@@ -61,6 +61,50 @@ def theme_toggle_icons_svg() -> str:
     )
 
 
+def _burger_log(dx: float, cy: float) -> str:
+    """Одно бревно бургер-иконки: ствол с корой и торец с годовым кольцом справа."""
+    x0 = 3.5 + dx
+    cut = 24.5 + dx
+    return (
+        f'<rect class="log-body" x="{x0:g}" y="{cy - 2.1:g}" width="21" height="4.2" rx="2.1"/>'
+        f'<path class="log-bark" d="M{x0 + 4.5:g} {cy + 0.2:g}h7"/>'
+        f'<circle class="log-cut" cx="{cut:g}" cy="{cy:g}" r="2.55"/>'
+        f'<circle class="log-ring" cx="{cut:g}" cy="{cy:g}" r="0.9"/>'
+    )
+
+
+def burger_logs_svg() -> str:
+    """Иконка меню «три бревна» (штабель со сдвигом среднего бревна) без xmlns.
+
+    Цвета задаются через CSS: ствол и кора — currentColor, торец — латунь, кольцо — хвоя.
+    """
+    logs = _burger_log(0, 4.5) + _burger_log(-2.5, 12) + _burger_log(0, 19.5)
+    return (
+        '<svg class="burger-logs" width="28" height="24" viewBox="0 0 28 24" '
+        'aria-hidden="true" focusable="false">'
+        f'{logs}</svg>'
+    )
+
+
+def close_icon_svg() -> str:
+    """Крестик закрытия панели меню без xmlns."""
+    return (
+        '<svg class="close-icon" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">'
+        '<path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'
+        '</svg>'
+    )
+
+
+def chevron_up_svg() -> str:
+    """Шеврон «вверх» для круглой кнопки возврата к началу страницы без xmlns."""
+    return (
+        '<svg class="to-top-icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+        '<path d="M6.5 14.5L12 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.4" '
+        'stroke-linecap="round" stroke-linejoin="round"/>'
+        '</svg>'
+    )
+
+
 def otc_stamp_svg(stamp_key: str) -> str:
     """Векторные штампы ОТК в стиле заводского контроля (адаптивны к светлой и тёмной темам)."""
     stamps = {
