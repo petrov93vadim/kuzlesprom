@@ -5,8 +5,12 @@
   var CFG = window.KLPX_CONFIG || {};
   var DATA = window.KLPX_DATA || {};
   var COMPANY = DATA.company || {};
-  var LUMBER = DATA.lumberPrice || { base: 15000, min: 15000, max: 25000, step: 500 };
   var EXPORT_DIVISOR = DATA.exportVatDivisor || 1.05;
+  var PRICING = DATA.pricing || {
+    pine_edged: { mode: "fixed", base: 18000, min: 18000, max: 18000, step: 0, unit: "м³", export_divisor: EXPORT_DIVISOR },
+    pine_unedged: { mode: "range", base: 7000, min: 7000, max: 10000, step: 500, unit: "м³", export_divisor: EXPORT_DIVISOR },
+    pellets: { mode: "fixed", base: 12000, min: 12000, max: 12000, step: 0, unit: "т", export_divisor: 1.0 }
+  };
   var DEFAULT_VAT = DATA.defaultTaxMode || CFG.DEFAULT_TAX_MODE || "vat5";
   var KEYS = CFG.STORAGE_KEYS || {
     CONSENT: "klpx_cookie_consent_v1",
@@ -98,15 +102,33 @@
     return sp.densities[moistureId] || sp.densities.ev || 760;
   }
 
-  function clampLumberPrice(value) {
-    var v = Number(value);
-    if (!isFinite(v) || v <= 0) v = LUMBER.base;
-    v = Math.round(v / LUMBER.step) * LUMBER.step;
-    return Math.min(LUMBER.max, Math.max(LUMBER.min, v));
+  function pricingFor(priceGroup) {
+    return (priceGroup && Object.prototype.hasOwnProperty.call(PRICING, priceGroup)) ? PRICING[priceGroup] : null;
+  }
+
+  function exportDivisorFor(priceGroup) {
+    var p = pricingFor(priceGroup);
+    return (p && p.export_divisor) ? Number(p.export_divisor) : EXPORT_DIVISOR;
   }
 
   function defaultPriceFor(priceGroup) {
-    return priceGroup === "lumber" ? LUMBER.base : null;
+    var p = pricingFor(priceGroup);
+    return p ? Number(p.base) : null;
+  }
+
+  function clampGroupPrice(priceGroup, value) {
+    var p = pricingFor(priceGroup);
+    if (p) {
+      if (p.mode === "fixed") return Number(p.base);
+      var v = Number(value);
+      if (!isFinite(v) || v <= 0) v = Number(p.base);
+      var step = Number(p.step) || 500;
+      v = Math.round(v / step) * step;
+      return Math.min(Number(p.max), Math.max(Number(p.min), v));
+    }
+    if (value === "" || value === null || value === undefined) return null;
+    var n = Number(value);
+    return (isFinite(n) && n > 0) ? Math.round(n) : null;
   }
 
   /* ---------- Налоговый режим ---------- */
@@ -141,20 +163,48 @@
   /* ---------- Состав расчёта ---------- */
   function migrateItem(it) {
     if (!it || typeof it !== "object") return null;
+    // Удалённая позиция светлых пеллет Ø 6 мм переносится на тёмные хвойные пеллеты Ø 8 мм.
+    if (it.skuId === "tp-pellets-6mm-svetl") {
+      it.skuId = "tp-pellets-8mm-ind";
+      if (!it.custom) it.uid = "tp-pellets-8mm-ind";
+    }
     var sku = it.skuId ? findSku(it.skuId) : null;
-    if (!it.priceGroup) it.priceGroup = sku ? sku.price_group : (it.custom ? "lumber" : "lumber");
-    if (!it.unit) it.unit = sku ? sku.unit : "м³";
+    var wasLegacyLumber = it.priceGroup === "lumber";
     if (sku) {
+      it.priceGroup = sku.price_group;
+      it.unit = sku.unit || "м³";
       it.unit_weight_kg = sku.unit_weight_kg || null;
       it.vol_per_unit_m3 = sku.vol_per_unit_m3 || null;
       it.domestic_only = !!sku.domestic_only;
       it.title = sku.kind + " " + sku.dims;
+      it.species = sku.species;
       it.speciesLabel = sku.species_label;
+      it.moisture = sku.moisture;
       it.moistureLabel = sku.moisture_label;
       it.gost = sku.gost;
+    } else if (it.custom) {
+      if (!it.unit) it.unit = "м³";
+      if (!it.priceGroup || wasLegacyLumber) {
+        it.priceGroup = ((it.species || "pine") === "pine" && (it.moisture || "ev") === "ev") ? "pine_edged" : "on_request";
+      }
+    } else if (!it.priceGroup || wasLegacyLumber) {
+      it.priceGroup = "on_request";
     }
-    if (it.price === undefined) it.price = defaultPriceFor(it.priceGroup);
-    if (it.priceGroup === "lumber" && it.price !== null) it.price = clampLumberPrice(it.price);
+    var p = pricingFor(it.priceGroup);
+    if (p) {
+      if (p.mode === "range") {
+        if (wasLegacyLumber || it.price === undefined || it.price === null || it.price === "") {
+          it.price = Number(p.base);
+        } else {
+          it.price = clampGroupPrice(it.priceGroup, it.price);
+        }
+      } else {
+        it.price = Number(p.base);
+      }
+    } else {
+      if (wasLegacyLumber || it.price === undefined) it.price = null;
+      else it.price = clampGroupPrice(it.priceGroup, it.price);
+    }
     delete it.prices;
     return it;
   }
@@ -163,9 +213,16 @@
     var parsed = safeJsonParse(safeGet(KEYS.SPEC), []);
     if (!Array.isArray(parsed)) return [];
     var out = [];
+    var byUid = {};
     for (var i = 0; i < parsed.length; i++) {
       var m = migrateItem(parsed[i]);
-      if (m) out.push(m);
+      if (!m) continue;
+      if (m.uid && Object.prototype.hasOwnProperty.call(byUid, m.uid)) {
+        byUid[m.uid].m3 = Number((Number(byUid[m.uid].m3 || 0) + Number(m.m3 || 0)).toFixed(2));
+      } else {
+        if (m.uid) byUid[m.uid] = m;
+        out.push(m);
+      }
     }
     return out;
   }
@@ -196,7 +253,7 @@
       unitPrice = null;
       priceWarning = "только по России";
     } else if (unitPrice !== null && isExport(mode)) {
-      unitPrice = unitPrice / EXPORT_DIVISOR;
+      unitPrice = unitPrice / exportDivisorFor(item.priceGroup);
     }
     if (unitPrice === null && !priceWarning) priceWarning = "по запросу";
     return {
@@ -233,7 +290,7 @@
     var addQty = Number(qtyAmount) || Number(sku.pack_m3) || 1;
     var price = defaultPriceFor(sku.price_group);
     if (priceOverride !== undefined && priceOverride !== null && priceOverride !== "") {
-      price = sku.price_group === "lumber" ? clampLumberPrice(priceOverride) : Math.max(0, Number(priceOverride) || 0) || null;
+      price = clampGroupPrice(sku.price_group, priceOverride);
     }
     var items = getSpec();
     var found = null;
@@ -270,19 +327,22 @@
   function addCustomToSpec(payload) {
     var items = getSpec();
     var uid = "custom-" + Date.now() + "-" + Math.floor(Math.random() * 1000);
+    var sp = payload.species || "pine";
+    var mo = payload.moisture || "ev";
+    var pg = (sp === "pine" && mo === "ev") ? "pine_edged" : "on_request";
     items.push({
       uid: uid,
       skuId: null,
       custom: true,
       title: payload.title,
       gost: "Распил под заказ",
-      species: payload.species || "pine",
+      species: sp,
       speciesLabel: payload.speciesLabel || "Сосна",
-      moisture: payload.moisture || "ev",
+      moisture: mo,
       moistureLabel: payload.moistureLabel || "Естественная влажность",
       unit: "м³",
-      priceGroup: "lumber",
-      price: clampLumberPrice(payload.price || LUMBER.base),
+      priceGroup: pg,
+      price: clampGroupPrice(pg, payload.price !== undefined ? payload.price : defaultPriceFor(pg)),
       m3: Number(Number(payload.m3).toFixed(3)),
       domestic_only: false
     });
@@ -299,14 +359,7 @@
         if (isFinite(q) && q > 0) items[i].m3 = Number(q.toFixed(2));
       }
       if (changes.price !== undefined) {
-        if (changes.price === "" || changes.price === null) {
-          items[i].price = items[i].priceGroup === "lumber" ? LUMBER.base : null;
-        } else if (items[i].priceGroup === "lumber") {
-          items[i].price = clampLumberPrice(changes.price);
-        } else {
-          var p = Number(changes.price);
-          items[i].price = isFinite(p) && p > 0 ? Math.round(p) : null;
-        }
+        items[i].price = clampGroupPrice(items[i].priceGroup, changes.price);
       }
       break;
     }
@@ -328,9 +381,15 @@
   /* ---------- Цены в каталоге ---------- */
   function catalogPriceText(sku, mode) {
     if (sku.domestic_only && isExport(mode)) return "только по России";
-    if (sku.price_group !== "lumber") return "по запросу";
-    if (isExport(mode)) return "от " + formatRub(LUMBER.base / EXPORT_DIVISOR) + "/м³ без НДС";
-    return "от " + formatRub(LUMBER.base) + "/м³";
+    var p = pricingFor(sku.price_group);
+    if (!p) return "по запросу";
+    var exp = isExport(mode);
+    var div = exp ? exportDivisorFor(sku.price_group) : 1;
+    var suffix = "/" + (p.unit || sku.unit || "м³") + (exp ? " без НДС" : "");
+    if (p.mode === "range") {
+      return "от " + groupThousands(String(Math.round(p.min / div))) + " до " + formatRub(p.max / div) + suffix;
+    }
+    return formatRub(p.base / div) + suffix;
   }
 
   function renderVatUI() {
@@ -1036,7 +1095,7 @@
     window.addEventListener("scroll", requestUpdate, { passive: true });
     window.addEventListener("resize", requestUpdate);
     window.addEventListener("pageshow", requestUpdate);
-    document.addEventListener("klpx:change", requestUpdate);
+    document.addEventListener("klpx:statechange", requestUpdate);
     btn.addEventListener("click", function () {
       var reduce = false;
       try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
@@ -1070,8 +1129,12 @@
     findSku: findSku,
     findRoute: findRoute,
     getDensity: getDensity,
-    clampLumberPrice: clampLumberPrice,
-    lumberPrice: LUMBER,
+    pricing: PRICING,
+    pricingFor: pricingFor,
+    exportDivisorFor: exportDivisorFor,
+    defaultPriceFor: defaultPriceFor,
+    clampGroupPrice: clampGroupPrice,
+    catalogPriceText: catalogPriceText,
     exportDivisor: EXPORT_DIVISOR,
     getVatMode: getVatMode,
     isExport: isExport,

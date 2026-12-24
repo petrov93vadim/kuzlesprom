@@ -1909,6 +1909,203 @@ def t_file_mode(r: Runner) -> None:
         p.close()
 
 
+# ==============================================================================
+# Тесты: цены на 3 согласованные позиции, экспорт, калькулятор и миграция
+# ==============================================================================
+@test("pricing: каталог и главная в режимах НДС 5 % и Экспорт НДС 0 %")
+def t_pricing_catalog_vat_modes(r: Runner) -> None:
+    p = r.page(1280, 900, mobile=False)
+    try:
+        for page in ("index.html", "doska-brus.html", "tara-pallety.html",
+                     "mebel-stolyarka.html", "kruglyak-fankryazh.html", "export-sng.html"):
+            p.goto(r.url(page), settle=0)
+            p.eval("window.KLPX.setVatMode('vat5'), true")
+            vat_cells = p.eval(r"""(() => Array.from(document.querySelectorAll('[data-price-sku]')).map(el => ({
+              id: el.getAttribute('data-price-sku'),
+              text: el.textContent.replace(/\u00a0/g, ' ').trim()
+            })))()""")
+            p.eval("window.KLPX.setVatMode('export_vat0'), true")
+            exp_cells = p.eval(r"""(() => Array.from(document.querySelectorAll('[data-price-sku]')).map(el => ({
+              id: el.getAttribute('data-price-sku'),
+              text: el.textContent.replace(/\u00a0/g, ' ').trim()
+            })))()""")
+            r.ok(len(vat_cells) > 0, f"{page}: нет ячеек [data-price-sku]")
+            r.ok(not any(c["id"] == "tp-pellets-6mm-svetl" for c in vat_cells),
+                 f"{page}: найден удалённый SKU tp-pellets-6mm-svetl")
+            body_txt = p.eval("document.body.innerText.replace(/\\u00a0/g, ' ')")
+            r.ok("15 000" not in body_txt and "25 000" not in body_txt,
+                 f"{page}: найдены устаревшие цены 15 000 / 25 000")
+            r.ok("светлые" not in body_txt.lower(), f"{page}: найдено упоминание светлых пеллет")
+            exp_map = {c["id"]: c["text"] for c in exp_cells}
+            for c in vat_cells:
+                sid = c["id"]
+                sku_info = p.eval(f"window.KLPX.findSku({json.dumps(sid)})")
+                pg = sku_info["price_group"]
+                if pg == "pine_edged":
+                    r.ok(c["text"] == "18 000 ₽/м³", f"{page} {sid} vat5: «{c['text']}»")
+                    r.ok(exp_map[sid] == "17 143 ₽/м³ без НДС", f"{page} {sid} export: «{exp_map[sid]}»")
+                elif pg == "pine_unedged":
+                    r.ok(c["text"] == "от 7 000 до 10 000 ₽/м³", f"{page} {sid} vat5: «{c['text']}»")
+                    r.ok(exp_map[sid] == "от 6 667 до 9 524 ₽/м³ без НДС", f"{page} {sid} export: «{exp_map[sid]}»")
+                elif pg == "pellets":
+                    r.ok(c["text"] == "12 000 ₽/т", f"{page} {sid} vat5: «{c['text']}»")
+                    r.ok(exp_map[sid] == "12 000 ₽/т без НДС", f"{page} {sid} export (без деления на 1.05): «{exp_map[sid]}»")
+                elif pg == "roundwood":
+                    r.ok(c["text"] == "по запросу", f"{page} {sid} vat5: «{c['text']}»")
+                    r.ok(exp_map[sid] == "только по России", f"{page} {sid} export: «{exp_map[sid]}»")
+                else:
+                    r.ok(c["text"] == "по запросу" and exp_map[sid] == "по запросу",
+                         f"{page} {sid} on_request: vat5=«{c['text']}», export=«{exp_map[sid]}»")
+            p.eval("window.KLPX.setVatMode('vat5'), true")
+        p.assert_no_errors()
+    finally:
+        p.close()
+
+
+@test("pricing: тёмные хвойные пеллеты Ø 8 мм, фасовка и быстрый перенос 20 т (240 000 ₽ и в РФ, и на экспорт)")
+def t_pricing_pellets_and_profiles(r: Runner) -> None:
+    p = r.page(1280, 900, mobile=False)
+    try:
+        p.goto(r.url("tara-pallety.html"), settle=0)
+        p.eval("window.KLPX.clearSpec(); window.KLPX.setVatMode('vat5'); true")
+        txt = p.eval("document.getElementById('pellets').innerText.replace(/\\u00a0/g, ' ')")
+        for needle in ("тёмные", "8 мм", "12 000", "45 кг", "биг-бэги", "240 000"):
+            r.ok(needle in txt.lower() or needle in txt, f"блок #pellets: нет «{needle}»")
+        r.ok("6 мм" not in txt and "светл" not in txt.lower(), "блок #pellets: остались старые пеллеты Ø 6 мм")
+        btns = p.eval("Array.from(document.querySelectorAll('#pellets [data-add-sku]')).map(b => b.getAttribute('data-add-sku'))")
+        r.ok(btns == ["tp-pellets-8mm-ind"], f"кнопки быстрого добавления пеллет: {btns}")
+        p.eval("document.querySelector('#pellets [data-add-sku]').click(), true")
+        tot_vat = p.eval("window.KLPX.getSpecTotals()")
+        r.ok(round(tot_vat["totalRub"]) == 240000 and round(tot_vat["totalTons"]) == 20, f"vat5 20 т пеллет: {tot_vat}")
+        p.eval("window.KLPX.setVatMode('export_vat0'), true")
+        tot_exp = p.eval("window.KLPX.getSpecTotals()")
+        r.ok(round(tot_exp["totalRub"]) == 240000, f"export 20 т пеллет должно быть 240 000 ₽: {tot_exp}")
+
+        # Профиль «Котельные и теплицы» на главной переносит 20 т тёмных пеллет Ø 8 мм
+        p.goto(r.url("index.html"), settle=0)
+        p.eval("document.getElementById('tab-boiler').click(), true")
+        p.sleep(0.1)
+        desc = p.eval("document.getElementById('profile-res-desc').textContent.replace(/\\u00a0/g, ' ')")
+        r.ok("тёмные" in desc.lower() and "45 кг" in desc and "биг-бэг" in desc, f"профиль boiler: «{desc}»")
+        p.eval("document.getElementById('profile-load-lot').click(), true")
+        spec = p.eval("window.KLPX.getSpec()")
+        r.ok(len(spec) == 1 and spec[0]["skuId"] == "tp-pellets-8mm-ind" and spec[0]["price"] == 12000,
+             f"профиль boiler перенёс: {spec}")
+        p.assert_no_errors()
+    finally:
+        p.close()
+
+
+@test("pricing: калькулятор — все группы цен, clamp необрезной сосны, нестандартное сечение и текст заявки")
+def t_pricing_calculator_groups(r: Runner) -> None:
+    p = r.page(1280, 1000, mobile=False)
+    try:
+        p.goto(r.url("calculator.html"), settle=0)
+        p.eval("window.KLPX.clearSpec(); window.KLPX.setVatMode('vat5'); true")
+
+        def select_sku(sid: str) -> dict:
+            return p.eval(f"""(() => {{
+              const s = document.getElementById('calc-sku-select');
+              s.value = {json.dumps(sid)};
+              s.dispatchEvent(new Event('change'));
+              const pr = document.getElementById('calc-sku-price');
+              return {{val: pr.value, ro: pr.readOnly, min: pr.min, max: pr.max,
+                sum: document.getElementById('calc-sku-summary').textContent.replace(/\\u00a0/g, ' ')}};
+            }})()""")
+
+        st_ed = select_sku("db-50-150-6000")
+        r.ok(st_ed["val"] == "18000" and st_ed["ro"] is True, f"pine_edged input: {st_ed}")
+        p.eval("document.getElementById('calc-add-sku-btn').click(), true")
+
+        st_un = select_sku("db-unedged-25-6000")
+        r.ok(st_un["val"] == "7000" and st_un["ro"] is False and st_un["min"] == "7000" and st_un["max"] == "10000",
+             f"pine_unedged input: {st_un}")
+        # Проверка clamp для необрезной сосны: < 7000 -> 7000, 8400 -> 8500, > 10000 -> 10000
+        for raw_in, expected in (("5000", "7000"), ("8400", "8500"), ("12500", "10000"), ("8500", "8500")):
+            clamped = p.eval(f"""(() => {{
+              const pr = document.getElementById('calc-sku-price');
+              pr.value = {json.dumps(raw_in)};
+              pr.dispatchEvent(new Event('change'));
+              return pr.value;
+            }})()""")
+            r.ok(clamped == expected, f"clamp необрезной сосны {raw_in} -> {clamped} (ожидалось {expected})")
+        p.eval("document.getElementById('calc-add-sku-btn').click(), true")
+
+        st_pel = select_sku("tp-pellets-8mm-ind")
+        r.ok(st_pel["val"] == "12000" and st_pel["ro"] is True, f"pellets input: {st_pel}")
+        p.eval("document.getElementById('calc-add-sku-btn').click(), true")
+
+        st_onr = select_sku("tp-22-100-1200")
+        r.ok(st_onr["val"] == "" and st_onr["ro"] is False and "по запросу" in st_onr["sum"], f"on_request input: {st_onr}")
+        p.eval("document.getElementById('calc-add-sku-btn').click(), true")
+
+        st_rw = select_sku("kr-fankryazh-18")
+        r.ok(st_rw["val"] == "" and st_rw["ro"] is False, f"roundwood input: {st_rw}")
+        p.eval("document.getElementById('calc-add-sku-btn').click(), true")
+
+        # Нестандартное сечение: сосна ЕВ -> 18 000, сосна сухая -> по запросу, берёза ЕВ -> по запросу
+        for sp, mo, expect_pg, expect_price in (
+            ("pine", "ev", "pine_edged", 18000),
+            ("pine", "trans", "on_request", None),
+            ("birch", "ev", "on_request", None),
+        ):
+            p.eval(f"""(() => {{
+              document.getElementById('calc-custom-species').value = {json.dumps(sp)};
+              document.getElementById('calc-custom-moisture').value = {json.dumps(mo)};
+              document.getElementById('calc-custom-species').dispatchEvent(new Event('change'));
+              document.getElementById('calc-add-custom-btn').click();
+            }})()""")
+            last = p.eval("window.KLPX.getSpec().slice(-1)[0]")
+            r.ok(last["priceGroup"] == expect_pg and last["price"] == expect_price,
+                 f"нестандарт ({sp}, {mo}): {last}")
+
+        # Проверка переключения НДС 5 % <-> Экспорт 0 % и текста заявки
+        rfq_vat = p.eval("window.KLPX.buildRfqSummaryText(null, null).replace(/\\u00a0/g, ' ')")
+        r.ok("18 000 ₽/м³" in rfq_vat and "8 500 ₽/м³" in rfq_vat and "12 000 ₽/т" in rfq_vat
+             and "по запросу" in rfq_vat, f"текст заявки vat5:\n{rfq_vat}")
+        p.eval("window.KLPX.setVatMode('export_vat0'), true")
+        rfq_exp = p.eval("window.KLPX.buildRfqSummaryText(null, null).replace(/\\u00a0/g, ' ')")
+        r.ok("17 143 ₽/м³" in rfq_exp and "8 095 ₽/м³" in rfq_exp and "12 000 ₽/т" in rfq_exp
+             and "только по России" in rfq_exp, f"текст заявки export:\n{rfq_exp}")
+        p.assert_no_errors()
+    finally:
+        p.close()
+
+
+@test("pricing: миграция устаревшего localStorage (lumber/15000 и удалённый tp-pellets-6mm-svetl)")
+def t_pricing_localstorage_migration(r: Runner) -> None:
+    p = r.page(1280, 900, mobile=False)
+    try:
+        legacy = [
+            {"uid": "db-50-150-6000", "skuId": "db-50-150-6000", "priceGroup": "lumber", "price": 15000, "m3": 4.5},
+            {"uid": "tp-22-100-1200", "skuId": "tp-22-100-1200", "priceGroup": "lumber", "price": 15000, "m3": 3.8},
+            {"uid": "db-unedged-25-6000", "skuId": "db-unedged-25-6000", "priceGroup": "lumber", "price": 15000, "m3": 4.0},
+            {"uid": "tp-pellets-6mm-svetl", "skuId": "tp-pellets-6mm-svetl", "priceGroup": "pellets", "price": 15000, "m3": 10.0},
+            {"uid": "tp-pellets-8mm-ind", "skuId": "tp-pellets-8mm-ind", "priceGroup": "pellets", "price": None, "m3": 10.0},
+            {"uid": "c-pine", "custom": True, "title": "Своя сосна", "species": "pine", "moisture": "ev", "priceGroup": "lumber", "price": 15000, "m3": 2.0},
+            {"uid": "c-birch", "custom": True, "title": "Своя берёза", "species": "birch", "moisture": "ev", "priceGroup": "lumber", "price": 15000, "m3": 2.0},
+        ]
+        p.goto(r.url("calculator.html"), settle=0)
+        p.eval(f"localStorage.setItem('klpx_truck_spec', {json.dumps(json.dumps(legacy, ensure_ascii=False))}), true")
+        p.goto(r.url("calculator.html"), settle=0)
+        migrated = p.eval("window.KLPX.getSpec()")
+        by_uid = {it["uid"]: it for it in migrated}
+        r.ok(len(migrated) == 6, f"дубликат пеллет должен схлопнуться в 6 позиций, получено {len(migrated)}: {migrated}")
+        r.ok(by_uid["db-50-150-6000"]["priceGroup"] == "pine_edged" and by_uid["db-50-150-6000"]["price"] == 18000,
+             f"db-50-150-6000: {by_uid['db-50-150-6000']}")
+        r.ok(by_uid["tp-22-100-1200"]["priceGroup"] == "on_request" and by_uid["tp-22-100-1200"]["price"] is None,
+             f"tp-22-100-1200: {by_uid['tp-22-100-1200']}")
+        r.ok(by_uid["db-unedged-25-6000"]["priceGroup"] == "pine_unedged" and by_uid["db-unedged-25-6000"]["price"] == 7000,
+             f"db-unedged-25-6000: {by_uid['db-unedged-25-6000']}")
+        r.ok("tp-pellets-6mm-svetl" not in by_uid and by_uid["tp-pellets-8mm-ind"]["price"] == 12000
+             and by_uid["tp-pellets-8mm-ind"]["m3"] == 20.0, f"pellets merge: {by_uid.get('tp-pellets-8mm-ind')}")
+        r.ok(by_uid["c-pine"]["priceGroup"] == "pine_edged" and by_uid["c-pine"]["price"] == 18000, f"c-pine: {by_uid['c-pine']}")
+        r.ok(by_uid["c-birch"]["priceGroup"] == "on_request" and by_uid["c-birch"]["price"] is None, f"c-birch: {by_uid['c-birch']}")
+        p.assert_no_errors()
+    finally:
+        p.close()
+
+
 @test("screens: обзорные скриншоты (только с --shots)")
 def t_screens(r: Runner) -> None:
     if not r.shots:
@@ -1921,10 +2118,28 @@ def t_screens(r: Runner) -> None:
             p.assert_no_errors()
         finally:
             p.close()
+    pm = r.page(390, 844, dsf=2, theme="light")
+    try:
+        pm.goto(r.url("index.html"))
+        pm.eval("document.querySelector('.cards-grid').scrollIntoView({block: 'start', behavior: 'instant'}), true")
+        pm.sleep(0.15)
+        r.shot(pm, "pricing-mobile-390-index-cards")
+        pm.goto(r.url("tara-pallety.html"))
+        pm.eval("document.getElementById('pellets').scrollIntoView({block: 'start', behavior: 'instant'}), true")
+        pm.sleep(0.15)
+        r.shot(pm, "pricing-mobile-390-pellets")
+    finally:
+        pm.close()
     p = r.page(1920, 1080, mobile=False)
     try:
         p.goto(r.url("tara-pallety.html"))
         r.shot(p, "desktop-1920-top-light")
+        p.goto(r.url("doska-brus.html"))
+        p.eval("document.getElementById('price-list').scrollIntoView({block: 'start', behavior: 'instant'}), true")
+        p.sleep(0.15)
+        r.shot(p, "pricing-desktop-1920-doska-table")
+        p.goto(r.url("calculator.html"))
+        r.shot(p, "pricing-desktop-1920-calculator")
     finally:
         p.close()
 

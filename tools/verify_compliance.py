@@ -295,15 +295,96 @@ def test_requisites() -> list[str]:
                 errors.append(f"[REQUISITES] {page}: нет «{needle}»")
         if f'<link rel="canonical" href="{OWN_DOMAIN}/' not in raw:
             errors.append(f"[SEO] {page}: нет canonical на {OWN_DOMAIN}")
+    for page in ("index.html", "doska-brus.html"):
+        raw_norm = norm((DIST / page).read_text(encoding="utf-8"))
+        if "18 000" not in raw_norm:
+            errors.append(f"[PRICE] {page}: нет цены сосны обрезной «18 000»")
+        if "от 7 000 до 10 000" not in raw_norm:
+            errors.append(f"[PRICE] {page}: нет цены сосны необрезной «от 7 000 до 10 000»")
+    for page in ("index.html", "tara-pallety.html"):
+        raw_norm = norm((DIST / page).read_text(encoding="utf-8"))
+        for needle in ("12 000", "45 кг", "биг-бэг", "tp-pellets-8mm-ind"):
+            if needle not in raw_norm:
+                errors.append(f"[PRICE] {page}: нет обязательного текста пеллет «{needle}»")
+
+    # Запрет устаревших цен и удалённой позиции светлых пеллет 6 мм во всех HTML и в klpx-data.js
+    stale_patterns = [
+        (r"(?<!\d)15\s*000(?!\d)", "устаревшая цена 15 000"),
+        (r"(?<!\d)25\s*000(?!\d)", "устаревшая цена 25 000"),
+        (r"tp-pellets-6mm-svetl", "удалённый SKU tp-pellets-6mm-svetl"),
+        (r"светл(?:ые|ых|ым|ыми)", "упоминание светлых пеллет"),
+        (r"(?<!\d)6\s*мм(?![а-яё])", "упоминание пеллет Ø 6 мм"),
+    ]
+    for page in REQUIRED_PAGES:
+        if not (DIST / page).is_file():
+            continue
+        raw_norm = norm((DIST / page).read_text(encoding="utf-8"))
+        for pat, desc in stale_patterns:
+            if re.search(pat, raw_norm, re.I):
+                errors.append(f"[PRICE-STALE] {page}: найдена {desc}")
+
+    # Проверка структуры klpx-data.js (53 SKU, группы цен, export_divisor = 1.0 для пеллет)
+    data_js_path = DIST / "assets" / "js" / "klpx-data.js"
+    data_raw = data_js_path.read_text(encoding="utf-8")
+    data_norm = norm(data_raw)
+    for pat, desc in stale_patterns:
+        if re.search(pat, data_norm, re.I):
+            errors.append(f"[PRICE-STALE] klpx-data.js: найдена {desc}")
+    m_json = re.search(r"window\.KLPX_DATA\s*=\s*(\{.*\})\s*;", data_raw, re.S)
+    if not m_json:
+        errors.append("[DATA] klpx-data.js: не удалось разобрать window.KLPX_DATA")
+    else:
+        data = json.loads(m_json.group(1))
+        skus = data.get("skus", [])
+        if len(skus) != 53:
+            errors.append(f"[DATA] ожидалось 53 SKU, найдено {len(skus)}")
+        counts: dict[str, int] = {}
+        for s in skus:
+            counts[s["price_group"]] = counts.get(s["price_group"], 0) + 1
+        expected_counts = {"pine_edged": 14, "pine_unedged": 2, "pellets": 1, "on_request": 29, "roundwood": 7}
+        if counts != expected_counts:
+            errors.append(f"[DATA] распределение price_group={counts}, ожидалось {expected_counts}")
+        by_id = {s["id"]: s for s in skus}
+        for must_id in ("db-unedged-25-6000", "db-unedged-50-6000", "tp-pellets-8mm-ind"):
+            if must_id not in by_id:
+                errors.append(f"[DATA] отсутствует SKU {must_id}")
+        if "tp-pellets-6mm-svetl" in by_id:
+            errors.append("[DATA] удалённый SKU tp-pellets-6mm-svetl всё ещё в klpx-data.js")
+        pel = by_id.get("tp-pellets-8mm-ind")
+        if pel and (pel.get("grade") != "Тёмные" or pel.get("price_group") != "pellets" or "45 кг" not in pel.get("dims", "")):
+            errors.append(f"[DATA] некорректная карточка пеллет: {pel}")
+        pricing = data.get("pricing", {})
+        if (pricing.get("pellets") or {}).get("export_divisor") != 1.0:
+            errors.append(f"[DATA] для пеллет на экспорт нужен export_divisor=1.0, есть {pricing.get('pellets')}")
+
+    # Проверка JSON-LD Product offers на страницах разделов
     for page in CATALOG_PAGES:
-        if "от 15 000" not in norm((DIST / page).read_text(encoding="utf-8")):
-            errors.append(f"[PRICE] {page}: нет базовой цены «от 15 000»")
+        _, p = parse(page)
+        for i, block in enumerate(p.json_ld):
+            obj = json.loads(block)
+            if obj.get("@type") != "Product":
+                continue
+            off = obj.get("offers") or {}
+            if off.get("@type") == "Offer":
+                if off.get("price") not in ("18000", "12000"):
+                    errors.append(f"[JSON-LD] {page} #{i}: неожиданная цена Offer {off.get('price')}")
+            elif off.get("@type") == "AggregateOffer":
+                if off.get("lowPrice") != "7000" or off.get("highPrice") != "10000":
+                    errors.append(f"[JSON-LD] {page} #{i}: неожиданный диапазон AggregateOffer {off}")
+            else:
+                errors.append(f"[JSON-LD] {page} #{i}: некорректный тип offers {off.get('@type')}")
+        if page in ("mebel-stolyarka.html", "export-sng.html", "kruglyak-fankryazh.html"):
+            if any(json.loads(b).get("@type") == "Product" for b in p.json_ld):
+                errors.append(f"[JSON-LD] {page}: не должно быть ценовых Product Offer для раздела «по запросу»")
+
     tara = (DIST / "tara-pallety.html").read_text(encoding="utf-8")
-    if "tp-pellets-6mm-svetl" not in tara:
-        errors.append("[CATALOG] tara-pallety.html: нет пеллет")
+    if "tp-pellets-8mm-ind" not in tara:
+        errors.append("[CATALOG] tara-pallety.html: нет пеллет tp-pellets-8mm-ind")
     doska = (DIST / "doska-brus.html").read_text(encoding="utf-8")
     if "db-house-145-145-6000" not in doska or "db-planed-45-145-6000" not in doska:
         errors.append("[CATALOG] doska-brus.html: нет строганой доски или стенового бруса")
+    if "db-unedged-25-6000" not in doska or "db-unedged-50-6000" not in doska:
+        errors.append("[CATALOG] doska-brus.html: нет необрезной сосновой доски")
     contacts = (DIST / "kontakty.html").read_text(encoding="utf-8")
     if contacts.count("https://yandex.ru/maps/") < 3:
         errors.append("[CONTACTS] kontakty.html: нужны ссылки на карты для трёх площадок")
@@ -460,7 +541,7 @@ def _check_mobile_menu_and_to_top(css: str) -> list[str]:
         '"touchend"': "завершение свайпа закрытия меню",
         '"touchcancel"': "отмена свайпа закрытия меню",
         "MAX_SLOPE": "отсечение косых касаний при свайпе меню",
-        "klpx:change": "пересчёт порога кнопки «Наверх» при изменении контента",
+        "klpx:statechange": "пересчёт порога кнопки «Наверх» при изменении контента",
     }.items():
         if needle not in js:
             errors.append(f"[MENU] app.js: нет «{needle}» ({label})")

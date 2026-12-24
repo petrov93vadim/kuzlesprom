@@ -37,13 +37,22 @@ def e(text: object) -> str:
     return html.escape(str(text), quote=True)
 
 
+def num_fmt(val: int | float) -> str:
+    return f"{int(round(val)):,}".replace(",", NBSP)
+
+
 def rub(val: int | float) -> str:
-    return f"{int(round(val)):,}".replace(",", NBSP) + NBSP + "₽"
+    return num_fmt(val) + NBSP + "₽"
 
 
 def price_label(sku: dict) -> str:
-    if sku["price_group"] == "lumber":
-        return f"от {rub(SD.LUMBER_PRICE_BASE)}/м³"
+    pg = sku["price_group"]
+    if pg == "pine_edged":
+        return f"{rub(SD.PINE_EDGED_PRICE)}/м³"
+    if pg == "pine_unedged":
+        return f"от {num_fmt(SD.PINE_UNEDGED_PRICE_MIN)} до {rub(SD.PINE_UNEDGED_PRICE_MAX)}/м³"
+    if pg == "pellets":
+        return f"{rub(SD.PELLETS_PRICE_TON)}/т"
     return "по запросу"
 
 
@@ -213,7 +222,7 @@ def render_sku_table(skus: list[dict], title: str) -> str:
     for s in skus:
         unit = s["unit"]
         if unit == "т":
-            pcs, pack, truck = "—", "биг-бэг 1 т", f"до {s['truck_max_m3']:.0f} т"
+            pcs, pack, truck = "—", "45 кг / биг-бэг", f"до {s['truck_max_m3']:.0f} т"
         else:
             pcs = f"{s['pcs_m3']:.1f}".replace(".", ",")
             pack = f"{s['pack_m3']:.2f} м³".replace(".", ",")
@@ -281,7 +290,7 @@ def render_sku_table(skus: list[dict], title: str) -> str:
       <tbody>{"".join(rows)}</tbody>
     </table>
   </div>
-  <p class="table-note">Цена пиломатериалов — от {rub(SD.LUMBER_PRICE_BASE)} за 1 м³ с НДС 5 % при отгрузке с площадки. Окончательная цена зависит от сорта, влажности и объёма и указывается в коммерческом предложении. Информация на сайте не является публичной офертой (ст. 437 ГК РФ).</p>
+  <p class="table-note">Согласованные цены при отгрузке с площадки (с НДС 5 %): пиломатериал сосна обрезной любого сечения (естественной влажности) — {rub(SD.PINE_EDGED_PRICE)}/м³, сосна необрезной — от {num_fmt(SD.PINE_UNEDGED_PRICE_MIN)} до {rub(SD.PINE_UNEDGED_PRICE_MAX)}/м³, топливные гранулы (пеллеты) тёмные Ø 8 мм из хвои — {rub(SD.PELLETS_PRICE_TON)}/т (на экспорт — также {rub(SD.PELLETS_PRICE_TON)}/т). Тарная доска, сушка и остальные позиции — по запросу. Информация на сайте не является публичной офертой (ст. 437 ГК РФ).</p>
 </div>"""
 
 
@@ -566,7 +575,7 @@ def build_index() -> str:
     for cl in SD.CLUSTERS:
         rows = "".join(
             f"""<li>
-  <span><strong>{e(s['dims'])}</strong> — <span class="mono" data-price-sku="{e(s['id'])}">{e(price_label(s))}</span></span>
+  <span><strong>{e(s.get('index_label') or s['dims'])}</strong> — <span class="mono" data-price-sku="{e(s['id'])}">{e(price_label(s))}</span></span>
   <button type="button" class="btn btn-sm" data-add-sku="{e(s['id'])}" data-add-m3="{s['pack_m3']}">В расчёт</button>
 </li>"""
             for s in (sku_by_id(x) for x in cl["featured_skus"])
@@ -602,7 +611,7 @@ def build_index() -> str:
         <div class="hero-kpi-strip">
           <div class="kpi-cell"><strong>с 1930-х</strong><span>история Кузнецкого леспромхоза</span></div>
           <div class="kpi-cell"><strong>3 площадки</strong><span>Кузнецк, Дворики, Ясная Поляна</span></div>
-          <div class="kpi-cell"><strong>от {rub(SD.LUMBER_PRICE_BASE)}</strong><span>за 1 м³ пиломатериала с НДС 5 %</span></div>
+          <div class="kpi-cell"><strong>{rub(SD.PINE_EDGED_PRICE)}/м³</strong><span>сосна обрезная с НДС 5 %, пеллеты — {rub(SD.PELLETS_PRICE_TON)}/т</span></div>
         </div>
         <div class="stamps-row">
           {SVG.otc_stamp_svg("heritage")}
@@ -673,7 +682,7 @@ def build_index() -> str:
     return render_page(
         "index.html", "index",
         "Леспромхоз «Кузнецкий» — пиломатериалы, пеллеты и круглый лес оптом от производителя",
-        "Обрезная доска и брус от 15 000 ₽/м³, сухая строганая доска, заготовка для поддонов, топливные пеллеты и круглый лес от производителя из Кузнецкого района Пензенской области. Отгрузка от одной машины.",
+        "Сосна обрезная 18 000 ₽/м³, сосна необрезная от 7 000 до 10 000 ₽/м³, тёмные хвойные пеллеты Ø 8 мм — 12 000 ₽/т (в РФ и на экспорт). Отгрузка от одной машины из Кузнецкого района Пензенской области.",
         [], body, [org_ld(), faq_ld],
     )
 
@@ -682,25 +691,35 @@ def build_cluster_page(filename: str, page_id: str, eyebrow: str, title: str, de
                        bc_label: str, h1: str, lead: str, img: str, img_alt: str,
                        top_html: str, bottom_html: str, region: str) -> str:
     skus = skus_for(page_id)
-    lumber = [s for s in skus if s["price_group"] == "lumber"]
-    offers = [
-        {
+    priced = [s for s in skus if s["price_group"] in SD.PRICING]
+    offers = []
+    for s in priced[:6]:
+        pinfo = SD.PRICING[s["price_group"]]
+        if pinfo["mode"] == "range":
+            offer_obj = {
+                "@type": "AggregateOffer",
+                "priceCurrency": "RUB",
+                "lowPrice": str(pinfo["min"]),
+                "highPrice": str(pinfo["max"]),
+                "availability": "https://schema.org/InStock",
+                "url": page_url(filename),
+            }
+        else:
+            offer_obj = {
+                "@type": "Offer",
+                "priceCurrency": "RUB",
+                "price": str(pinfo["base"]),
+                "availability": "https://schema.org/InStock",
+                "url": page_url(filename),
+            }
+        offers.append({
             "@context": "https://schema.org",
             "@type": "Product",
             "name": f"{s['kind']} {s['dims']}",
             "description": f"{s['note']}. {s['gost']}, {s['grade']}.",
             "brand": {"@type": "Brand", "name": SD.COMPANY["brand"]},
-            "offers": {
-                "@type": "AggregateOffer",
-                "priceCurrency": "RUB",
-                "lowPrice": str(SD.LUMBER_PRICE_MIN),
-                "highPrice": str(SD.LUMBER_PRICE_MAX),
-                "availability": "https://schema.org/InStock",
-                "url": page_url(filename),
-            },
-        }
-        for s in lumber[:6]
-    ]
+            "offers": offer_obj,
+        })
     body = f"""<section class="section">
   <div class="eskd-box">
     <div class="hero-grid">
@@ -731,7 +750,7 @@ def build_cluster_page(filename: str, page_id: str, eyebrow: str, title: str, de
 
 
 def build_doska() -> str:
-    top = """<div class="alert-box">Шестиметровая обрезная доска и брус по ГОСТ 8486-86, а также продукция с более глубокой обработкой: сухая строганая доска с фаской, шпунтованная доска пола и стеновой брус для деревянных домов.</div>"""
+    top = """<div class="alert-box">Пиломатериал сосна обрезной любого сечения (естественной влажности) — 18 000 ₽/м³, сосна необрезной — от 7 000 до 10 000 ₽/м³ с НДС 5 %. Сушка, строгание, профилирование и прочие позиции — по запросу.</div>"""
     bottom = """<section class="section">
   <div class="two-col">
     <div class="eskd-panel">
@@ -747,7 +766,7 @@ def build_doska() -> str:
     return build_cluster_page(
         "doska-brus.html", "doska-brus", "ГОСТ 8486-86",
         "Обрезная доска и брус оптом от производителя — Леспромхоз «Кузнецкий»",
-        "Обрезная доска 25×100–50×200×6000 мм и брус 100×100–200×200×6000 мм по ГОСТ 8486-86, сухая строганая доска и стеновой брус. Цена от 15 000 ₽/м³ с НДС 5 %.",
+        "Обрезная сосна естественной влажности 18 000 ₽/м³, необрезная сосна от 7 000 до 10 000 ₽/м³ с НДС 5 %. ГОСТ 8486-86, сухая строганая доска и стеновой брус — по запросу.",
         "Обрезная доска и брус", "Обрезная доска, брус и сухая строганая доска",
         "Хвойные и лиственные пиломатериалы длиной 6 м со склада и под заказ. Отгрузка с площадок в г. Кузнецке и с. Дворики.",
         "./assets/img/cluster-doska-brus.webp", "Свежераспиленная сосновая обрезная доска и брус первого сорта в пакете",
@@ -756,7 +775,7 @@ def build_doska() -> str:
 
 
 def build_tara() -> str:
-    top = """<div class="alert-box">Заготовка для поддонов по ГОСТ 33757-2016, доска 2–3-го сорта для тары, ЖБИ и кабельных барабанов, а также топливные пеллеты из опилок собственного производства в биг-бэгах по 1 т.</div>"""
+    top = """<div class="alert-box">Тёмные топливные пеллеты Ø 8 мм из хвои — 12 000 ₽/т (в России с НДС 5 % и на экспорт без НДС), фасовка в мешки по 45 кг на паллетах или биг-бэги. Тарная доска и заготовка для поддонов по ГОСТ 33757-2016 — по запросу.</div>"""
     bottom = """<section class="section" id="pallet-yield-calc">
   <div class="eskd-box">
     <div class="eskd-header">
@@ -784,14 +803,13 @@ def build_tara() -> str:
   <div class="two-col">
     <div class="eskd-panel">
       <h3>Топливные пеллеты из с. Ясная Поляна</h3>
-      <p>Пеллетный цех работает на опилках и стружке собственного лесопиления. Выпускаем светлые гранулы диаметром 6 мм для бытовых котлов и промышленные диаметром 8 мм для котельных, теплиц и сушильных комплексов. Фасовка — биг-бэги по 1 000 кг, производство по ГОСТ 33103.2-2017.</p>
+      <p>Пеллетный цех работает на опилках и стружке собственного лесопиления. Выпускаем только тёмные топливные гранулы (пеллеты) диаметром 8 мм из хвои по ГОСТ 33103.2-2017. Цена — 12 000 ₽/т при поставке по России (с НДС 5 %) и на экспорт (НДС 0 %). Фасовка — мешки по 45 кг на паллетах или биг-бэги.</p>
     </div>
     <div class="eskd-panel">
       <h3>Машина пеллет — 20 т</h3>
-      <p>Насыпная плотность пеллет — около 650 кг/м³: 20 биг-бэгов весят 20 т и занимают около 31 м³ кузова. Добавьте машину в расчёт одним нажатием:</p>
+      <p>Насыпная плотность пеллет — около 650 кг/м³: 20 т гранул занимают около 31 м³ кузова и стоят 240 000 ₽. Добавьте машину в расчёт одним нажатием:</p>
       <div class="form-actions">
-        <button type="button" class="btn btn-sm btn-pine" data-add-sku="tp-pellets-6mm-svetl" data-add-m3="20">20 т пеллет Ø 6 мм</button>
-        <button type="button" class="btn btn-sm" data-add-sku="tp-pellets-8mm-ind" data-add-m3="20">20 т пеллет Ø 8 мм</button>
+        <button type="button" class="btn btn-sm btn-pine" data-add-sku="tp-pellets-8mm-ind" data-add-m3="20">20 т пеллет Ø 8 мм — в расчёт</button>
       </div>
     </div>
   </div>
@@ -799,7 +817,7 @@ def build_tara() -> str:
     return build_cluster_page(
         "tara-pallety.html", "tara-pallety", "Тара, поддоны и пеллеты",
         "Заготовка для поддонов, тарная доска и топливные пеллеты — Леспромхоз «Кузнецкий»",
-        "Доска для поддонов 22×100×1200 и 22×145×1200 мм, брусок для шашек, доска 2–3-го сорта и топливные пеллеты в биг-бэгах по 1 т от производителя из Пензенской области.",
+        "Тёмные хвойные пеллеты Ø 8 мм — 12 000 ₽/т (в РФ и на экспорт), фасовка в мешки по 45 кг на паллетах или биг-бэги. Заготовка для поддонов и тарная доска — по запросу.",
         "Тарная доска, заготовка для поддонов и пеллеты", "Заготовка для поддонов, тарная доска и топливные пеллеты",
         "Стабильная геометрия для автоматических линий сборки поддонов и пеллеты из опилок собственного производства — без отходов и посредников.",
         "./assets/img/cluster-tara-pallet.webp", "Склад заготовки для поддонов и бруска на проветриваемых прокладках",
@@ -866,7 +884,7 @@ def build_kruglyak() -> str:
 
 
 def build_export() -> str:
-    top = """<div class="alert-box">Экспорт пиломатериалов (ТН ВЭД 4407) по ставке НДС 0 %. Ближайшие направления от Кузнецка — Уральск (≈570 км) и Актобе (≈950 км).</div>"""
+    top = """<div class="alert-box">Экспорт пиломатериалов (ТН ВЭД 4407) по ставке НДС 0 %. Ближайшие направления от Кузнецка — Уральск (≈570 км) и Актобе (≈950 км). Сосна обрезная естественной влажности — 17 143 ₽/м³ без НДС, тёмные пеллеты Ø 8 мм — 12 000 ₽/т, позиции транспортной сушки и термообработки — по запросу.</div>"""
     bottom = """<section class="section">
   <div class="eskd-box">
     <div class="eskd-header"><div><span class="eskd-code">Как проходит сделка</span><h2>Экспорт в Казахстан и Узбекистан</h2></div></div>
@@ -949,11 +967,11 @@ def build_calculator() -> str:
             </label>
             <label class="rfq-field">
               <span>Цена за единицу, ₽</span>
-              <input id="calc-sku-price" class="input" type="number" step="{SD.LUMBER_PRICE_STEP}" min="{SD.LUMBER_PRICE_MIN}" max="{SD.LUMBER_PRICE_MAX}" value="{SD.LUMBER_PRICE_BASE}">
+              <input id="calc-sku-price" class="input" type="number" step="100" min="{SD.PINE_EDGED_PRICE}" max="{SD.PINE_EDGED_PRICE}" value="{SD.PINE_EDGED_PRICE}">
             </label>
           </div>
           <button type="button" id="calc-add-sku-btn" class="btn btn-primary">Добавить в расчёт</button>
-          <p class="table-note">Цена пиломатериалов — от {rub(SD.LUMBER_PRICE_MIN)} до {rub(SD.LUMBER_PRICE_MAX)} за 1 м³ с НДС 5 %, в зависимости от сорта, сушки и объёма. Точную цену подтвердим в коммерческом предложении. Цену круглого леса и пеллет уточняйте по телефону — при желании впишите её сами.</p>
+          <p class="table-note">Сосна обрезная — {rub(SD.PINE_EDGED_PRICE)}/м³, необрезная — от {num_fmt(SD.PINE_UNEDGED_PRICE_MIN)} до {rub(SD.PINE_UNEDGED_PRICE_MAX)}/м³, пеллеты Ø 8 мм — {rub(SD.PELLETS_PRICE_TON)}/т (на экспорт также {rub(SD.PELLETS_PRICE_TON)}/т). Тарная доска, сушка и прочее — по запросу.</p>
         </div>
 
         <div class="eskd-panel">
@@ -1339,12 +1357,7 @@ def write_data_js(dest: Path) -> None:
         "company": SD.COMPANY,
         "defaultTaxMode": SD.DEFAULT_TAX_MODE,
         "exportVatDivisor": SD.EXPORT_VAT_DIVISOR,
-        "lumberPrice": {
-            "base": SD.LUMBER_PRICE_BASE,
-            "min": SD.LUMBER_PRICE_MIN,
-            "max": SD.LUMBER_PRICE_MAX,
-            "step": SD.LUMBER_PRICE_STEP,
-        },
+        "pricing": SD.PRICING,
         "truck": SD.TRUCK_LIMITS,
         "vatModes": SD.VAT_MODES,
         "species": SD.WOOD_SPECIES,

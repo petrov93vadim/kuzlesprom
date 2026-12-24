@@ -48,11 +48,11 @@ def payload(**over) -> dict:
         "items": [{
             "sku_id": "db-50-150-6000", "title": "Доска обрезная 50×150×6000", "gost": "ГОСТ 8486-86",
             "species": "Сосна", "moisture": "Естественная влажность", "unit": "м³", "quantity": 13.5,
-            "volume_m3": 13.5, "weight_tons": 10.26, "unit_price_rub": 15000, "subtotal_rub": 202500,
+            "volume_m3": 13.5, "weight_tons": 10.26, "unit_price_rub": 18000, "subtotal_rub": 243000,
         }],
         "total_volume_m3": 13.5,
         "total_weight_tons": 10.26,
-        "estimated_total_rub": 202500,
+        "estimated_total_rub": 243000,
         "consent_pdn": True,
         "consent_marketing": False,
         "consent_version": "consent-v1.3-2026-12-5819000034",

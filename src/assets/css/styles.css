@@ -692,6 +692,8 @@ html[data-theme="dark"] .btn-pine:hover:not(:disabled) { background: #2A5841; }
   display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
   padding: 0.4375rem 0; border-bottom: 1px dashed var(--table-cell-border); font-size: 0.8125rem;
 }
+.cluster-mini-list li > span { min-width: 0; }
+.cluster-mini-list .btn { flex: 0 0 auto; white-space: nowrap; }
 
 /* ---------- История и площадки ---------- */
 .heritage-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.875rem; }
@@ -759,6 +761,7 @@ html[data-theme="dark"] .btn-pine:hover:not(:disabled) { background: #2A5841; }
 select { min-width: 0; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
 .rfq-field > *, .filter-bar label > *, .calc-inputs > *, .calc-side > *, .calc-truck-panel > * { min-width: 0; }
 .input::placeholder, textarea::placeholder { color: var(--ink-muted); opacity: 0.85; }
+.input[readonly] { background: var(--bg-panel); cursor: default; }
 .input:invalid:not(:placeholder-shown) { border-color: var(--danger-border); }
 
 .table-wrap {

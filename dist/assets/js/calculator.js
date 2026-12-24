@@ -195,7 +195,6 @@
     var root = document.getElementById("main-truck-calculator");
     if (!root || !K() || !window.KLPX_DATA) return;
     var D = window.KLPX_DATA;
-    var L = K().lumberPrice;
     var $ = function (id) { return document.getElementById(id); };
 
     var skuSelect = $("calc-sku-select");
@@ -213,13 +212,21 @@
 
     function selectedSku() { return skuSelect ? K().findSku(skuSelect.value) : null; }
 
-    function configurePriceInput(input, isLumber, value) {
+    function configurePriceInput(input, priceGroup, value) {
       if (!input) return;
-      if (isLumber) {
-        input.min = L.min; input.max = L.max; input.step = L.step;
+      var p = K().pricingFor(priceGroup);
+      if (p && p.mode === "fixed") {
+        input.readOnly = true;
+        input.min = p.base; input.max = p.base; input.step = 100;
         input.placeholder = "";
-        input.value = value !== null && value !== undefined ? value : L.base;
+        input.value = p.base;
+      } else if (p && p.mode === "range") {
+        input.readOnly = false;
+        input.min = p.min; input.max = p.max; input.step = p.step;
+        input.placeholder = "";
+        input.value = K().clampGroupPrice(priceGroup, value !== null && value !== undefined ? value : p.base);
       } else {
+        input.readOnly = false;
         input.min = 0; input.removeAttribute("max"); input.step = 100;
         input.placeholder = "по запросу";
         input.value = value !== null && value !== undefined ? value : "";
@@ -229,20 +236,31 @@
     function updateSkuSummary() {
       var sku = selectedSku();
       if (!sku) return;
-      var isLumber = sku.price_group === "lumber";
+      var p = K().pricingFor(sku.price_group);
       if (skuQtyLabel) skuQtyLabel.textContent = "Количество, " + sku.unit;
-      var price = isLumber ? K().clampLumberPrice(skuPrice && skuPrice.value ? skuPrice.value : L.base) : null;
       var text = sku.kind + " " + sku.dims + ", " + sku.grade + " — ";
-      if (sku.domestic_only && K().isExport()) text += "только по России";
-      else if (isLumber) text += K().formatRub(price) + "/" + sku.unit + (K().isExport() ? " (на экспорт " + K().formatRub(price / K().exportDivisor) + " без НДС)" : " с НДС 5 %");
-      else text += "цена по запросу";
+      if (sku.domestic_only && K().isExport()) {
+        text += "только по России";
+      } else if (p) {
+        var price = K().clampGroupPrice(sku.price_group, skuPrice && skuPrice.value ? skuPrice.value : p.base);
+        var expPrice = price / K().exportDivisorFor(sku.price_group);
+        if (K().isExport()) {
+          text += K().formatRub(expPrice) + "/" + sku.unit + " без НДС (экспорт)";
+        } else {
+          text += K().formatRub(price) + "/" + sku.unit + " с НДС 5 %";
+          if (sku.price_group === "pellets") text += " (на экспорт также " + K().formatRub(expPrice) + "/" + sku.unit + ")";
+        }
+      } else {
+        var manual = skuPrice && skuPrice.value ? K().clampGroupPrice(sku.price_group, skuPrice.value) : null;
+        text += manual !== null ? K().formatRub(manual) + "/" + sku.unit + " (ориентир вручную)" : "цена по запросу";
+      }
       if (skuSummary) skuSummary.textContent = text;
     }
 
     function onSkuChange() {
       var sku = selectedSku();
       if (!sku) return;
-      configurePriceInput(skuPrice, sku.price_group === "lumber", null);
+      configurePriceInput(skuPrice, sku.price_group, K().defaultPriceFor(sku.price_group));
       if (skuQty) skuQty.value = sku.unit === "т" ? 20 : sku.pack_m3;
       updateSkuSummary();
     }
@@ -256,10 +274,18 @@
       var m3 = modeEl.value === "pcs" ? one * qty : qty;
       var pcs = one > 0 ? Math.round(m3 / one) : 0;
       var kg = m3 * K().getDensity(spEl.value, moEl.value);
-      if (previewEl) {
-        previewEl.textContent = K().formatNum(m3, 3) + NBSP + "м³ (" + K().formatNum(pcs, 0) + NBSP + "шт.), масса ≈" + K().formatNum(kg / 1000, 2) + NBSP + "т";
+      var pg = (spEl.value === "pine" && moEl.value === "ev") ? "pine_edged" : "on_request";
+      var priceText = "цена по запросу";
+      if (pg === "pine_edged") {
+        var base = K().defaultPriceFor("pine_edged");
+        priceText = K().isExport()
+          ? K().formatRub(base / K().exportDivisorFor("pine_edged")) + "/м³ без НДС"
+          : K().formatRub(base) + "/м³ с НДС 5 %";
       }
-      return { t: t, w: w, l: l, m3: m3 };
+      if (previewEl) {
+        previewEl.textContent = K().formatNum(m3, 3) + NBSP + "м³ (" + K().formatNum(pcs, 0) + NBSP + "шт.), масса ≈" + K().formatNum(kg / 1000, 2) + NBSP + "т — " + priceText;
+      }
+      return { t: t, w: w, l: l, m3: m3, priceGroup: pg };
     }
 
     function render() {
@@ -301,10 +327,15 @@
       for (var i = 0; i < items.length; i++) {
         var it = items[i];
         var m = K().computeItemMetrics(it, vat);
-        var isLumber = it.priceGroup === "lumber";
-        var priceAttrs = isLumber
-          ? "min=\"" + L.min + "\" max=\"" + L.max + "\" step=\"" + L.step + "\""
-          : "min=\"0\" step=\"100\" placeholder=\"по запросу\"";
+        var p = K().pricingFor(it.priceGroup);
+        var priceAttrs;
+        if (p && p.mode === "fixed") {
+          priceAttrs = "min=\"" + p.base + "\" max=\"" + p.base + "\" step=\"100\" readonly";
+        } else if (p && p.mode === "range") {
+          priceAttrs = "min=\"" + p.min + "\" max=\"" + p.max + "\" step=\"" + p.step + "\"";
+        } else {
+          priceAttrs = "min=\"0\" step=\"100\" placeholder=\"по запросу\"";
+        }
         var priceVal = m.basePrice !== null ? m.basePrice : "";
         var priceNote = "";
         if (it.domestic_only && exp) priceNote = "<small class=\"gauge-note\">только по России</small>";
@@ -329,7 +360,10 @@
       skuPrice.addEventListener("input", updateSkuSummary);
       skuPrice.addEventListener("change", function () {
         var sku = selectedSku();
-        if (sku && sku.price_group === "lumber") skuPrice.value = K().clampLumberPrice(skuPrice.value);
+        if (sku) {
+          var v = K().clampGroupPrice(sku.price_group, skuPrice.value);
+          skuPrice.value = v !== null ? v : "";
+        }
         updateSkuSummary();
       });
     }
@@ -360,8 +394,7 @@
           speciesLabel: (D.species[spEl.value] || {}).name || "Сосна",
           moisture: moEl.value,
           moistureLabel: (D.moisture[moEl.value] || {}).label || "Естественная влажность",
-          m3: c.m3,
-          price: L.base
+          m3: c.m3
         });
       });
     }
@@ -400,7 +433,7 @@
       if (form.scrollIntoView) form.scrollIntoView({ behavior: "smooth", block: "start" });
     });
 
-    document.addEventListener("klpx:statechange", function () { render(); updateSkuSummary(); });
+    document.addEventListener("klpx:statechange", function () { render(); updateSkuSummary(); customCalc(); });
     onSkuChange();
     render();
   }

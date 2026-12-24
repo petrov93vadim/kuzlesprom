@@ -28,11 +28,34 @@ window.KLPX_DATA = {
  },
  "defaultTaxMode": "vat5",
  "exportVatDivisor": 1.05,
- "lumberPrice": {
-  "base": 15000,
-  "min": 15000,
-  "max": 25000,
-  "step": 500
+ "pricing": {
+  "pine_edged": {
+   "mode": "fixed",
+   "base": 18000,
+   "min": 18000,
+   "max": 18000,
+   "step": 0,
+   "unit": "м³",
+   "export_divisor": 1.05
+  },
+  "pine_unedged": {
+   "mode": "range",
+   "base": 7000,
+   "min": 7000,
+   "max": 10000,
+   "step": 500,
+   "unit": "м³",
+   "export_divisor": 1.05
+  },
+  "pellets": {
+   "mode": "fixed",
+   "base": 12000,
+   "min": 12000,
+   "max": 12000,
+   "step": 0,
+   "unit": "т",
+   "export_divisor": 1.0
+  }
  },
  "truck": {
   "weight_limit_kg": 21500,
@@ -137,7 +160,7 @@ window.KLPX_DATA = {
    "pcs_m3": 66.67,
    "pack_m3": 4.5,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "pine_edged",
    "note": "Обрешётка, настил, подшивка",
    "unit": "м³",
    "domestic_only": false
@@ -160,7 +183,7 @@ window.KLPX_DATA = {
    "pcs_m3": 44.44,
    "pack_m3": 4.5,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "pine_edged",
    "note": "Кровельная обрешётка, забор",
    "unit": "м³",
    "domestic_only": false
@@ -183,7 +206,7 @@ window.KLPX_DATA = {
    "pcs_m3": 33.33,
    "pack_m3": 4.5,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "pine_edged",
    "note": "Широкая доска толщиной 25 мм",
    "unit": "м³",
    "domestic_only": false
@@ -206,7 +229,7 @@ window.KLPX_DATA = {
    "pcs_m3": 34.72,
    "pack_m3": 4.32,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "pine_edged",
    "note": "Черновой пол, кровля",
    "unit": "м³",
    "domestic_only": false
@@ -229,7 +252,7 @@ window.KLPX_DATA = {
    "pcs_m3": 27.78,
    "pack_m3": 4.32,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "pine_edged",
    "note": "Строительные леса, настилы",
    "unit": "м³",
    "domestic_only": false
@@ -252,7 +275,7 @@ window.KLPX_DATA = {
    "pcs_m3": 20.83,
    "pack_m3": 4.32,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "pine_edged",
    "note": "Черновой пол, стропила",
    "unit": "м³",
    "domestic_only": false
@@ -275,7 +298,7 @@ window.KLPX_DATA = {
    "pcs_m3": 33.33,
    "pack_m3": 4.5,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "pine_edged",
    "note": "Каркасное домостроение, стойки",
    "unit": "м³",
    "domestic_only": false
@@ -298,7 +321,7 @@ window.KLPX_DATA = {
    "pcs_m3": 22.22,
    "pack_m3": 4.5,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "pine_edged",
    "note": "Самый ходовой размер: лаги, стропила, каркас",
    "unit": "м³",
    "domestic_only": false
@@ -321,7 +344,7 @@ window.KLPX_DATA = {
    "pcs_m3": 16.67,
    "pack_m3": 4.5,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "pine_edged",
    "note": "Перекрытия, несущие стропила",
    "unit": "м³",
    "domestic_only": false
@@ -344,7 +367,7 @@ window.KLPX_DATA = {
    "pcs_m3": 16.67,
    "pack_m3": 4.8,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "pine_edged",
    "note": "Стойки, мауэрлат, балки",
    "unit": "м³",
    "domestic_only": false
@@ -367,7 +390,7 @@ window.KLPX_DATA = {
    "pcs_m3": 11.11,
    "pack_m3": 4.5,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "pine_edged",
    "note": "Обвязка, перекрытия",
    "unit": "м³",
    "domestic_only": false
@@ -390,7 +413,7 @@ window.KLPX_DATA = {
    "pcs_m3": 7.41,
    "pack_m3": 4.05,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "pine_edged",
    "note": "Стены, прогоны, опоры",
    "unit": "м³",
    "domestic_only": false
@@ -413,7 +436,7 @@ window.KLPX_DATA = {
    "pcs_m3": 5.56,
    "pack_m3": 4.32,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "pine_edged",
    "note": "Несущие балки и перекрытия",
    "unit": "м³",
    "domestic_only": false
@@ -436,7 +459,7 @@ window.KLPX_DATA = {
    "pcs_m3": 4.17,
    "pack_m3": 4.8,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "pine_edged",
    "note": "Балки больших пролётов, колонны",
    "unit": "м³",
    "domestic_only": false
@@ -459,7 +482,7 @@ window.KLPX_DATA = {
    "pcs_m3": 83.33,
    "pack_m3": 3.6,
    "truck_max_m3": 38.0,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Контробрешётка, вентилируемый фасад",
    "unit": "м³",
    "domestic_only": false
@@ -482,7 +505,7 @@ window.KLPX_DATA = {
    "pcs_m3": 66.67,
    "pack_m3": 4.5,
    "truck_max_m3": 38.0,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Лаги, обрешётка, каркас кровли",
    "unit": "м³",
    "domestic_only": false
@@ -505,8 +528,56 @@ window.KLPX_DATA = {
    "pcs_m3": 22.22,
    "pack_m3": 4.5,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Опалубка, черновые настилы",
+   "unit": "м³",
+   "domestic_only": false
+  },
+  {
+   "id": "db-unedged-25-6000",
+   "cluster": "doska-brus",
+   "kind": "Доска необрезная",
+   "dims": "25×100–250×6000",
+   "index_label": "Доска необрезная 25×6000",
+   "t": 25,
+   "w": 175,
+   "l": 6000,
+   "species": "pine",
+   "species_label": "Сосна",
+   "grade": "1–2-й сорт",
+   "grade_group": "2-3",
+   "gost": "ГОСТ 8486-86",
+   "moisture": "ev",
+   "moisture_label": "Естественная влажность",
+   "pcs_m3": 38.1,
+   "pack_m3": 4.0,
+   "truck_max_m3": 28.2,
+   "price_group": "pine_unedged",
+   "note": "Обшивка, черновые полы, опалубка, хозяйственные постройки",
+   "unit": "м³",
+   "domestic_only": false
+  },
+  {
+   "id": "db-unedged-50-6000",
+   "cluster": "doska-brus",
+   "kind": "Доска необрезная",
+   "dims": "40–50×120–300×6000",
+   "index_label": "Доска необрезная 40–50×6000",
+   "t": 50,
+   "w": 200,
+   "l": 6000,
+   "species": "pine",
+   "species_label": "Сосна",
+   "grade": "1–2-й сорт",
+   "grade_group": "2-3",
+   "gost": "ГОСТ 8486-86",
+   "moisture": "ev",
+   "moisture_label": "Естественная влажность",
+   "pcs_m3": 16.67,
+   "pack_m3": 4.0,
+   "truck_max_m3": 28.2,
+   "price_group": "pine_unedged",
+   "note": "Стропильные заготовки, настилы, столярный раскрой",
    "unit": "м³",
    "domestic_only": false
   },
@@ -528,7 +599,7 @@ window.KLPX_DATA = {
    "pcs_m3": 44.44,
    "pack_m3": 4.5,
    "truck_max_m3": 24.4,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Тара, прокладки, вспомогательные настилы",
    "unit": "м³",
    "domestic_only": false
@@ -551,7 +622,7 @@ window.KLPX_DATA = {
    "pcs_m3": 25.54,
    "pack_m3": 3.52,
    "truck_max_m3": 38.0,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Калиброванная, с фаской — для каркасных домов",
    "unit": "м³",
    "domestic_only": false
@@ -574,7 +645,7 @@ window.KLPX_DATA = {
    "pcs_m3": 34.29,
    "pack_m3": 3.2,
    "truck_max_m3": 38.0,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Шпунт-паз, четырёхстороннее строгание",
    "unit": "м³",
    "domestic_only": false
@@ -597,7 +668,7 @@ window.KLPX_DATA = {
    "pcs_m3": 7.93,
    "pack_m3": 4.03,
    "truck_max_m3": 38.0,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Для домов и бань",
    "unit": "м³",
    "domestic_only": false
@@ -620,7 +691,7 @@ window.KLPX_DATA = {
    "pcs_m3": 6.05,
    "pack_m3": 4.13,
    "truck_max_m3": 38.0,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Несущие стены, срубы",
    "unit": "м³",
    "domestic_only": false
@@ -643,7 +714,7 @@ window.KLPX_DATA = {
    "pcs_m3": 378.79,
    "pack_m3": 3.8,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Настил поддонов EUR и FIN",
    "unit": "м³",
    "domestic_only": false
@@ -666,7 +737,7 @@ window.KLPX_DATA = {
    "pcs_m3": 261.23,
    "pack_m3": 3.83,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Широкая доска европоддона",
    "unit": "м³",
    "domestic_only": false
@@ -689,7 +760,7 @@ window.KLPX_DATA = {
    "pcs_m3": 386.52,
    "pack_m3": 3.75,
    "truck_max_m3": 24.4,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Для автоматических линий сборки",
    "unit": "м³",
    "domestic_only": false
@@ -712,7 +783,7 @@ window.KLPX_DATA = {
    "pcs_m3": 208.33,
    "pack_m3": 4.0,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Ящики, обрешётка грузов",
    "unit": "м³",
    "domestic_only": false
@@ -735,7 +806,7 @@ window.KLPX_DATA = {
    "pcs_m3": 111.11,
    "pack_m3": 3.6,
    "truck_max_m3": 24.4,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Нарезка шашек для поддонов",
    "unit": "м³",
    "domestic_only": false
@@ -758,7 +829,7 @@ window.KLPX_DATA = {
    "pcs_m3": 83.33,
    "pack_m3": 3.84,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Шашки для поддонов FIN",
    "unit": "м³",
    "domestic_only": false
@@ -781,7 +852,7 @@ window.KLPX_DATA = {
    "pcs_m3": 44.44,
    "pack_m3": 4.5,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Поддоны для кирпича и ЖБИ, опалубка",
    "unit": "м³",
    "domestic_only": false
@@ -804,47 +875,23 @@ window.KLPX_DATA = {
    "pcs_m3": 27.78,
    "pack_m3": 4.32,
    "truck_max_m3": 28.2,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Кабельные барабаны, тяжёлая тара",
    "unit": "м³",
    "domestic_only": false
   },
   {
-   "id": "tp-pellets-6mm-svetl",
-   "cluster": "tara-pallety",
-   "kind": "Пеллеты топливные светлые, Ø 6 мм",
-   "dims": "Биг-бэг 1 000 кг",
-   "t": 6,
-   "w": 6,
-   "l": 30,
-   "species": "pine",
-   "species_label": "Сосна, ель (опилки без коры)",
-   "grade": "Светлые",
-   "grade_group": "other",
-   "gost": "ГОСТ 33103.2-2017",
-   "moisture": "dry",
-   "moisture_label": "Сухие, по ГОСТ 33103.2-2017",
-   "pcs_m3": 1.0,
-   "pack_m3": 1.0,
-   "truck_max_m3": 21.0,
-   "unit": "т",
-   "unit_weight_kg": 1000,
-   "vol_per_unit_m3": 1.55,
-   "price_group": "pellets",
-   "note": "Для бытовых и промышленных котлов, цех в с. Ясная Поляна",
-   "domestic_only": false
-  },
-  {
    "id": "tp-pellets-8mm-ind",
    "cluster": "tara-pallety",
-   "kind": "Пеллеты топливные промышленные, Ø 8 мм",
-   "dims": "Биг-бэг 1 000 кг",
+   "kind": "Топливные гранулы (пеллеты)",
+   "dims": "Ø 8 мм, мешки по 45 кг / биг-бэги",
+   "index_label": "Пеллеты тёмные Ø 8 мм",
    "t": 8,
    "w": 8,
    "l": 35,
    "species": "pine",
-   "species_label": "Хвойные и лиственные",
-   "grade": "Промышленные",
+   "species_label": "Хвойные породы (сосна, ель)",
+   "grade": "Тёмные",
    "grade_group": "other",
    "gost": "ГОСТ 33103.2-2017",
    "moisture": "dry",
@@ -856,7 +903,7 @@ window.KLPX_DATA = {
    "unit_weight_kg": 1000,
    "vol_per_unit_m3": 1.55,
    "price_group": "pellets",
-   "note": "Для котельных, теплиц и сушильных комплексов",
+   "note": "Тёмные гранулы из хвои, фасовка в мешки по 45 кг на паллетах или биг-бэги, цех в с. Ясная Поляна",
    "domestic_only": false
   },
   {
@@ -877,7 +924,7 @@ window.KLPX_DATA = {
    "pcs_m3": 166.67,
    "pack_m3": 2.4,
    "truck_max_m3": 34.1,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Каркасы диванов и мягкой мебели",
    "unit": "м³",
    "domestic_only": false
@@ -900,7 +947,7 @@ window.KLPX_DATA = {
    "pcs_m3": 133.33,
    "pack_m3": 2.7,
    "truck_max_m3": 38.0,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Для мебельных цехов Кузнецка и Пензы",
    "unit": "м³",
    "domestic_only": false
@@ -923,7 +970,7 @@ window.KLPX_DATA = {
    "pcs_m3": 222.22,
    "pack_m3": 2.7,
    "truck_max_m3": 24.4,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Для цехов с собственной сушкой",
    "unit": "м³",
    "domestic_only": false
@@ -946,7 +993,7 @@ window.KLPX_DATA = {
    "pcs_m3": 44.44,
    "pack_m3": 3.0,
    "truck_max_m3": 34.1,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Мебельный щит, ножки, фасады",
    "unit": "м³",
    "domestic_only": false
@@ -969,7 +1016,7 @@ window.KLPX_DATA = {
    "pcs_m3": 33.33,
    "pack_m3": 2.4,
    "truck_max_m3": 30.7,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Массив для мебели, лестниц, столешниц",
    "unit": "м³",
    "domestic_only": false
@@ -992,7 +1039,7 @@ window.KLPX_DATA = {
    "pcs_m3": 74.07,
    "pack_m3": 3.0,
    "truck_max_m3": 38.0,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Двери, филёнки, погонаж",
    "unit": "м³",
    "domestic_only": false
@@ -1015,7 +1062,7 @@ window.KLPX_DATA = {
    "pcs_m3": 111.11,
    "pack_m3": 3.0,
    "truck_max_m3": 38.0,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Полки для бань, внутренняя отделка",
    "unit": "м³",
    "domestic_only": false
@@ -1038,7 +1085,7 @@ window.KLPX_DATA = {
    "pcs_m3": 119.05,
    "pack_m3": 2.8,
    "truck_max_m3": 38.0,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Планкен, мебельная рейка",
    "unit": "м³",
    "domestic_only": false
@@ -1222,7 +1269,7 @@ window.KLPX_DATA = {
    "pcs_m3": 22.22,
    "pack_m3": 4.5,
    "truck_max_m3": 38.0,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Торцовка, антисептик, фитосанитарный сертификат",
    "unit": "м³",
    "domestic_only": false
@@ -1245,7 +1292,7 @@ window.KLPX_DATA = {
    "pcs_m3": 16.67,
    "pack_m3": 4.5,
    "truck_max_m3": 38.0,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Пакеты в защитной упаковке",
    "unit": "м³",
    "domestic_only": false
@@ -1268,7 +1315,7 @@ window.KLPX_DATA = {
    "pcs_m3": 44.44,
    "pack_m3": 4.5,
    "truck_max_m3": 38.0,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Полный пакет экспортных документов",
    "unit": "м³",
    "domestic_only": false
@@ -1291,7 +1338,7 @@ window.KLPX_DATA = {
    "pcs_m3": 7.41,
    "pack_m3": 4.05,
    "truck_max_m3": 36.4,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Антисептированный брус",
    "unit": "м³",
    "domestic_only": false
@@ -1314,7 +1361,7 @@ window.KLPX_DATA = {
    "pcs_m3": 378.79,
    "pack_m3": 3.8,
    "truck_max_m3": 38.0,
-   "price_group": "lumber",
+   "price_group": "on_request",
    "note": "Обработка по стандарту ISPM 15",
    "unit": "м³",
    "domestic_only": false
@@ -1465,7 +1512,7 @@ window.KLPX_DATA = {
    "badge": "Топливные пеллеты",
    "vat_mode": "vat5",
    "route_id": "saratov",
-   "desc": "Пеллеты из собственных опилок в биг-бэгах по 1 т, машина 20 т.",
+   "desc": "Тёмные топливные пеллеты Ø 8 мм из хвои в мешках по 45 кг на паллетах или в биг-бэгах, машина 20 т.",
    "lot": [
     {
      "sku_id": "tp-pellets-8mm-ind",
